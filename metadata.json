@@ -1,0 +1,8 @@
+{
+  "name": "Remix Tableau de bord - Formation HSE",
+  "description": "Tableau de bord analytique du suivi des réalisations du programme de formation HSE par module, trimestre et mois.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

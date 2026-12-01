@@ -1,0 +1,1351 @@
+import { useEffect, useMemo, useState } from 'react';
+import { APIProvider } from '@vis.gl/react-google-maps';
+import {
+  BarChart2,
+  BookOpen,
+  Calendar,
+  CalendarRange,
+  ChevronDown,
+  ClipboardList,
+  Download,
+  FileSpreadsheet,
+  Layers,
+  LayoutDashboard,
+  Menu,
+  Plus,
+  X,
+} from 'lucide-react';
+import {
+  MONTHLY_DATA,
+  ModuleCode,
+  ModuleRecord,
+  PLAN_STATUS_META,
+  ParticipantEntry,
+  PlanStatus,
+  PlannedSession,
+  REPORT_STATUS_META,
+  ReportStatus,
+  computeAbsenteismeRate,
+  computeDashboardData,
+  createDefaultPlannedSessions,
+  downloadCSV,
+  downloadWorkbookExcel,
+  formatDateFR,
+  formatNumberFR,
+  getEntryReportStatus,
+  getQuarterForMonth,
+  getSessionEntryKind,
+  normalizeParticipantEntry,
+  resolveSessionTrajetHours,
+} from './data/hse2026Data';
+import { INITIAL_SESSION_ENTRIES } from './data/csvSessions2026';
+import { OverviewView } from './components/OverviewView';
+import { ModuleDashboardView } from './components/ModuleDashboardView';
+import { QuarterlyView } from './components/QuarterlyView';
+import { MonthlyView } from './components/MonthlyView';
+import { PlanningView } from './components/PlanningView';
+import { HistoryView } from './components/HistoryView';
+import { MethodologyView } from './components/MethodologyView';
+import { AddParticipantsModal } from './components/AddParticipantsModal';
+import { EditObjectifModal } from './components/EditObjectifModal';
+import { EditAxuModal } from './components/EditAxuModal';
+import { AddModuleModal, NewModulePayload } from './components/AddModuleModal';
+import {
+  ConfirmDeleteHistoryModal,
+  DeleteHistoryTarget,
+} from './components/ConfirmDeleteHistoryModal';
+import { GOOGLE_MAPS_API_KEY } from './utils/googleMaps';
+
+type NavTab =
+  | 'overview'
+  | 'modules'
+  | 'quarters'
+  | 'monthly'
+  | 'planning'
+  | 'history'
+  | 'methodology';
+
+const PREVIOUS_2026_STORAGE_KEY = 'hse_2026_participant_entries_v2_csv';
+const CUSTOM_MODULES_STORAGE_KEY = 'hse_2026_custom_modules_v1';
+const YEAR_STORAGE_KEY = 'hse_program_year_v1';
+
+const getEntriesStorageKey = (year: number) =>
+  year === 2026 ? 'hse_2026_participant_entries_v3_axu' : `hse_${year}_participant_entries_v1`;
+
+const getObjectifStorageKey = (year: number) =>
+  year === 2026 ? 'hse_2026_objectif_overrides_v1' : `hse_${year}_objectif_overrides_v1`;
+
+const getAxuStorageKey = (year: number) =>
+  year === 2026 ? 'hse_2026_axu_overrides_v1' : `hse_${year}_axu_overrides_v1`;
+
+const getPlannedStorageKey = (year: number) =>
+  year === 2026 ? 'hse_2026_planned_sessions_v1' : `hse_${year}_planned_sessions_v1`;
+
+function loadOverridesForYear(storageKey: string): Partial<Record<ModuleCode, number>> {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return {};
+}
+
+function loadEntriesForYear(year: number): ParticipantEntry[] {
+  try {
+    const raw = window.localStorage.getItem(getEntriesStorageKey(year));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => normalizeParticipantEntry(item, year));
+      }
+    }
+
+    if (year === 2026) {
+      const prevRaw = window.localStorage.getItem(PREVIOUS_2026_STORAGE_KEY);
+      if (prevRaw) {
+        const prevParsed = JSON.parse(prevRaw);
+        if (Array.isArray(prevParsed)) {
+          const savedStatusById = new Map<string, ReportStatus>();
+          const customEntries: ParticipantEntry[] = [];
+
+          for (const item of prevParsed) {
+            if (!item || typeof item !== 'object') continue;
+            const normalized = normalizeParticipantEntry(item, year);
+            if (normalized.reportStatus) {
+              savedStatusById.set(normalized.id, normalized.reportStatus);
+            }
+            if (!normalized.id.startsWith('csv-') && !normalized.id.startsWith('axu-')) {
+              customEntries.push(normalized);
+            }
+          }
+
+          const mergedInitial = INITIAL_SESSION_ENTRIES.map((entry) => {
+            const preservedStatus = savedStatusById.get(entry.id);
+            return preservedStatus
+              ? normalizeParticipantEntry({ ...entry, reportStatus: preservedStatus }, year)
+              : normalizeParticipantEntry(entry, year);
+          });
+
+          return [...customEntries, ...mergedInitial].sort((a, b) =>
+            b.dateFormation.localeCompare(a.dateFormation),
+          );
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read error
+  }
+  return year === 2026 ? INITIAL_SESSION_ENTRIES : [];
+}
+
+function loadPlannedForYear(year: number): PlannedSession[] {
+  try {
+    const raw = window.localStorage.getItem(getPlannedStorageKey(year));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage read error
+  }
+  return createDefaultPlannedSessions(year);
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [selectedModule, setSelectedModule] = useState<ModuleCode>('TH');
+  const [moduleSubMode, setModuleSubMode] = useState<'detail' | 'grid'>('grid');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  const [programYear, setProgramYear] = useState<number>(() => {
+    try {
+      const raw = window.localStorage.getItem(YEAR_STORAGE_KEY);
+      if (raw) {
+        const parsed = Number.parseInt(raw, 10);
+        if (Number.isFinite(parsed) && parsed >= 2020 && parsed <= 2050) return parsed;
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return 2026;
+  });
+
+  const [objectifOverridesState, setObjectifOverridesState] = useState<{
+    year: number;
+    data: Partial<Record<ModuleCode, number>>;
+  }>(() => ({
+    year: programYear,
+    data: loadOverridesForYear(getObjectifStorageKey(programYear)),
+  }));
+  const objectifOverrides = objectifOverridesState.data;
+  const setObjectifOverrides = (
+    updater:
+      | Partial<Record<ModuleCode, number>>
+      | ((prev: Partial<Record<ModuleCode, number>>) => Partial<Record<ModuleCode, number>>),
+  ) => {
+    setObjectifOverridesState((prev) => ({
+      year: prev.year,
+      data: typeof updater === 'function' ? updater(prev.data) : updater,
+    }));
+  };
+
+  const [axuOverridesState, setAxuOverridesState] = useState<{
+    year: number;
+    data: Partial<Record<ModuleCode, number>>;
+  }>(() => ({
+    year: programYear,
+    data: loadOverridesForYear(getAxuStorageKey(programYear)),
+  }));
+  const axuOverrides = axuOverridesState.data;
+  const setAxuOverrides = (
+    updater:
+      | Partial<Record<ModuleCode, number>>
+      | ((prev: Partial<Record<ModuleCode, number>>) => Partial<Record<ModuleCode, number>>),
+  ) => {
+    setAxuOverridesState((prev) => ({
+      year: prev.year,
+      data: typeof updater === 'function' ? updater(prev.data) : updater,
+    }));
+  };
+
+  const [entriesState, setEntriesState] = useState<{
+    year: number;
+    items: ParticipantEntry[];
+  }>(() => ({
+    year: programYear,
+    items: loadEntriesForYear(programYear),
+  }));
+  const entries = entriesState.items;
+  const setEntries = (
+    updater: ParticipantEntry[] | ((prev: ParticipantEntry[]) => ParticipantEntry[]),
+  ) => {
+    setEntriesState((prev) => ({
+      year: prev.year,
+      items: typeof updater === 'function' ? updater(prev.items) : updater,
+    }));
+  };
+
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [modalInitialModule, setModalInitialModule] = useState<ModuleCode>('OPSH');
+  const [modalInitialMonth, setModalInitialMonth] = useState<number>(11);
+
+  const [isEditObjectifOpen, setIsEditObjectifOpen] = useState(false);
+  const [editObjectifModule, setEditObjectifModule] = useState<ModuleCode>('OPSH');
+  const [isEditAxuOpen, setIsEditAxuOpen] = useState(false);
+  const [editAxuModule, setEditAxuModule] = useState<ModuleCode>('OPSH');
+  const [isAddModuleOpen, setIsAddModuleOpen] = useState(false);
+  const [deleteHistoryTarget, setDeleteHistoryTarget] = useState<DeleteHistoryTarget | null>(null);
+
+  const [customModules, setCustomModules] = useState<ModuleRecord[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_MODULES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage read error
+    }
+    return [];
+  });
+
+  const [plannedSessionsState, setPlannedSessionsState] = useState<{
+    year: number;
+    items: PlannedSession[];
+  }>(() => ({
+    year: programYear,
+    items: loadPlannedForYear(programYear),
+  }));
+  const plannedSessions = plannedSessionsState.items;
+  const setPlannedSessions = (
+    updater: PlannedSession[] | ((prev: PlannedSession[]) => PlannedSession[]),
+  ) => {
+    setPlannedSessionsState((prev) => ({
+      year: prev.year,
+      items: typeof updater === 'function' ? updater(prev.items) : updater,
+    }));
+  };
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        getEntriesStorageKey(entriesState.year),
+        JSON.stringify(entriesState.items),
+      );
+    } catch {
+      // Ignore storage write error
+    }
+  }, [entriesState]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        getObjectifStorageKey(objectifOverridesState.year),
+        JSON.stringify(objectifOverridesState.data),
+      );
+    } catch {
+      // Ignore storage write error
+    }
+  }, [objectifOverridesState]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        getAxuStorageKey(axuOverridesState.year),
+        JSON.stringify(axuOverridesState.data),
+      );
+    } catch {
+      // Ignore storage write error
+    }
+  }, [axuOverridesState]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CUSTOM_MODULES_STORAGE_KEY, JSON.stringify(customModules));
+    } catch {
+      // Ignore storage write error
+    }
+  }, [customModules]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(YEAR_STORAGE_KEY, String(programYear));
+    } catch {
+      // Ignore storage write error
+    }
+  }, [programYear]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        getPlannedStorageKey(plannedSessionsState.year),
+        JSON.stringify(plannedSessionsState.items),
+      );
+    } catch {
+      // Ignore storage write error
+    }
+  }, [plannedSessionsState]);
+
+  const switchProgramYear = (
+    nextYear: number,
+    extraObjectifOverride?: Partial<Record<ModuleCode, number>>,
+  ) => {
+    setProgramYear(nextYear);
+    setEntriesState({ year: nextYear, items: loadEntriesForYear(nextYear) });
+    const loadedObj = loadOverridesForYear(getObjectifStorageKey(nextYear));
+    setObjectifOverridesState({
+      year: nextYear,
+      data: extraObjectifOverride ? { ...loadedObj, ...extraObjectifOverride } : loadedObj,
+    });
+    setAxuOverridesState({
+      year: nextYear,
+      data: loadOverridesForYear(getAxuStorageKey(nextYear)),
+    });
+    setPlannedSessionsState({
+      year: nextYear,
+      items: loadPlannedForYear(nextYear),
+    });
+  };
+
+  const dashboardData = useMemo(
+    () =>
+      computeDashboardData(
+        entries,
+        objectifOverrides,
+        customModules,
+        axuOverrides,
+        programYear,
+      ),
+    [entries, objectifOverrides, customModules, axuOverrides, programYear],
+  );
+
+  const openModuleDashboard = (code: ModuleCode) => {
+    setSelectedModule(code);
+    setModuleSubMode('detail');
+    setActiveTab('modules');
+    setMobileMenuOpen(false);
+  };
+
+  const openAllModulesGrid = () => {
+    setModuleSubMode('grid');
+    setActiveTab('modules');
+    setMobileMenuOpen(false);
+  };
+
+  const openAddModal = (moduleCode?: ModuleCode, moisNum?: number) => {
+    setModalInitialModule(
+      moduleCode ?? (activeTab === 'modules' && moduleSubMode === 'detail' ? selectedModule : 'OPSH'),
+    );
+    const defaultMonth =
+      programYear === 2026
+        ? 11
+        : new Date().getFullYear() === programYear
+          ? new Date().getMonth() + 1
+          : 1;
+    setModalInitialMonth(moisNum ?? defaultMonth);
+    setIsAddModalOpen(true);
+  };
+
+  const handleAddEntry = (
+    newEntry: Omit<ParticipantEntry, 'id' | 'createdAt'>,
+  ): ParticipantEntry => {
+    const entry: ParticipantEntry = {
+      ...newEntry,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setEntries((prev) => [entry, ...prev]);
+    if (newEntry.type === 'axu') {
+      setAxuOverrides((prev) => {
+        const current = prev[newEntry.moduleCode];
+        if (current === undefined) return prev;
+        return { ...prev, [newEntry.moduleCode]: current + newEntry.participants };
+      });
+    }
+    return entry;
+  };
+
+  const performRemoveEntry = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+    if (target && target.type === 'axu') {
+      setAxuOverrides((prev) => {
+        const current = prev[target.moduleCode];
+        if (current === undefined) return prev;
+        return { ...prev, [target.moduleCode]: Math.max(0, current - target.participants) };
+      });
+    }
+  };
+
+  const handleRemoveEntry = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    if (!target) return;
+    setDeleteHistoryTarget({ mode: 'single', entry: target });
+  };
+
+  const handleUpdateEntryStatus = (id: string, status: ReportStatus) => {
+    setEntries((prev) =>
+      prev.map((e) => (e.id === id ? { ...e, reportStatus: status } : e)),
+    );
+  };
+
+  const performResetAllEntries = () => {
+    setEntries(programYear === 2026 ? INITIAL_SESSION_ENTRIES : []);
+  };
+
+  const handleResetAllEntries = () => {
+    setDeleteHistoryTarget({ mode: 'reset', count: entries.length });
+  };
+
+  const openEditObjectifModal = (moduleCode?: ModuleCode) => {
+    setEditObjectifModule(
+      moduleCode ?? (activeTab === 'modules' && moduleSubMode === 'detail' ? selectedModule : 'OPSH'),
+    );
+    setIsEditObjectifOpen(true);
+  };
+
+  const handleSaveObjectif = (moduleCode: ModuleCode, newObjectif: number, newYear: number) => {
+    if (newYear !== programYear) {
+      switchProgramYear(newYear, { [moduleCode]: newObjectif });
+      return;
+    }
+    setObjectifOverrides((prev) => ({
+      ...prev,
+      [moduleCode]: newObjectif,
+    }));
+  };
+
+  const handleResetObjectifs = () => {
+    setObjectifOverrides({});
+  };
+
+  const openEditAxuModal = (moduleCode?: ModuleCode) => {
+    setEditAxuModule(
+      moduleCode ?? (activeTab === 'modules' && moduleSubMode === 'detail' ? selectedModule : 'OPSH'),
+    );
+    setIsEditAxuOpen(true);
+  };
+
+  const handleSaveAxu = (moduleCode: ModuleCode, newAxu: number) => {
+    setAxuOverrides((prev) => ({
+      ...prev,
+      [moduleCode]: newAxu,
+    }));
+  };
+
+  const handleResetAxu = () => {
+    setAxuOverrides({});
+  };
+
+  const handleAddCustomModule = (payload: NewModulePayload) => {
+    const dureeTotaleH =
+      payload.nbSessions !== null
+        ? Math.round(payload.nbSessions * payload.heuresParSession * 10) / 10
+        : null;
+    const newMod: ModuleRecord = {
+      code: payload.code,
+      module: payload.module,
+      objectif: payload.objectif,
+      realiseInterne: 0,
+      tauxInternePct: 0,
+      realiseAxu: 0,
+      tauxAxuPct: 0,
+      totalRealise: 0,
+      tauxAtteinteGlobalPct: 0,
+      heuresParSession: payload.heuresParSession,
+      nbSessions: payload.nbSessions,
+      dureeTotaleH,
+      includedInSourceGlobal: true,
+      dureeJours: payload.dureeJours,
+      isCustom: true,
+      note: payload.note,
+    };
+    setCustomModules((prev) => [...prev, newMod]);
+    setSelectedModule(newMod.code);
+    setModuleSubMode('detail');
+    setActiveTab('modules');
+    setMobileMenuOpen(false);
+  };
+
+  const handleRemoveCustomModule = (code: ModuleCode) => {
+    setCustomModules((prev) => prev.filter((m) => m.code !== code));
+    if (selectedModule === code) {
+      setSelectedModule('TH');
+    }
+  };
+
+  const handleSavePlannedSession = (
+    sessionData: Omit<PlannedSession, 'id'>,
+    editId?: string,
+  ) => {
+    if (editId) {
+      setPlannedSessions((prev) =>
+        prev.map((s) => (s.id === editId ? { ...sessionData, id: editId } : s)),
+      );
+      return;
+    }
+    const created: PlannedSession = {
+      ...sessionData,
+      id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setPlannedSessions((prev) => [...prev, created]);
+  };
+
+  const handleUpdatePlannedStatus = (id: string, statut: PlanStatus) => {
+    setPlannedSessions((prev) => prev.map((s) => (s.id === id ? { ...s, statut } : s)));
+  };
+
+  const handleDeletePlannedSession = (id: string) => {
+    setPlannedSessions((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const handleConvertPlannedToRealisation = (session: PlannedSession) => {
+    if (getSessionEntryKind(session) === 'trajet') return;
+    const mod = dashboardData.modules.find((m) => m.code === session.moduleCode);
+    const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const newEntry: ParticipantEntry = {
+      id: entryId,
+      moduleCode: session.moduleCode,
+      moisNum: session.moisNum,
+      dateFormation: session.dateDebut,
+      intituleFormation: mod?.module ?? session.moduleCode,
+      type: session.type,
+      participants: session.participantsPrevus,
+      absentCount: 0,
+      lieuFormation: session.lieu,
+      dureeHeures: mod?.heuresParSession ?? 0,
+      note: session.note
+        ? `${session.trajet} · ${session.note}`
+        : `Planifié : ${session.region} (${session.trajet})`,
+      createdAt: new Date().toISOString(),
+    };
+    setEntries((prev) => [newEntry, ...prev]);
+    if (session.type === 'axu') {
+      setAxuOverrides((prev) => {
+        const current = prev[session.moduleCode];
+        if (current === undefined) return prev;
+        return { ...prev, [session.moduleCode]: current + session.participantsPrevus };
+      });
+    }
+    setPlannedSessions((prev) =>
+      prev.map((s) =>
+        s.id === session.id ? { ...s, statut: 'realisee', convertedEntryId: entryId } : s,
+      ),
+    );
+  };
+
+  const handleResetPlanning = () => {
+    setPlannedSessions(createDefaultPlannedSessions(programYear));
+  };
+
+  const handleClearPlanning = () => {
+    setPlannedSessions([]);
+  };
+
+  const handleExportCSV = () => {
+    if (activeTab === 'quarters') {
+      downloadCSV(
+        `hse_${programYear}_trimestres.csv`,
+        ['Trimestre', 'Code', 'Module', 'Objectif annuel', 'Réalisé interne', 'Part objectif (%)'],
+        dashboardData.quarters.map((q) => [
+          q.trimestre,
+          q.code,
+          q.module,
+          q.objectifAnnuel,
+          q.realiseInterne,
+          q.partObjectifAnnuelPct,
+        ]),
+      );
+      return;
+    }
+
+    if (activeTab === 'monthly') {
+      downloadCSV(
+        `hse_${programYear}_mensuel.csv`,
+        ['N° Mois', 'Mois', 'Réalisations internes', 'Durée (h)', 'Remarque'],
+        dashboardData.monthly.map((m) => [
+          m.moisNum,
+          m.mois,
+          m.realisationsInternes,
+          m.dureeHeures,
+          m.remarque ?? '',
+        ]),
+      );
+      return;
+    }
+
+    if (activeTab === 'planning') {
+      downloadCSV(
+        `hse_${programYear}_calendrier_trajets.csv`,
+        [
+          'Nature',
+          'Région',
+          'Trajet / Axe',
+          'Lieu / Étape',
+          'Distance (km)',
+          'Durée trajet (h)',
+          'Date début',
+          'Date fin',
+          'Code module / Catégorie',
+          'Type',
+          'Formateur / Équipe',
+          'Participants prévus',
+          'Statut',
+          'Remarque',
+        ],
+        plannedSessions.map((s) => {
+          const isTrajet = getSessionEntryKind(s) === 'trajet';
+          const lieuLabel = isTrajet
+            ? `${s.lieuDepart || 'Départ'} → ${s.lieuArrivee || s.lieu}`
+            : s.lieu;
+          return [
+            isTrajet ? 'Trajet' : 'Formation',
+            s.region,
+            s.trajet,
+            lieuLabel,
+            s.distanceKm ?? '',
+            resolveSessionTrajetHours(s) ?? '',
+            formatDateFR(s.dateDebut),
+            formatDateFR(s.dateFin),
+            isTrajet ? s.trajetBadge ?? 'TRAJET' : s.moduleCode,
+            isTrajet
+              ? `${s.heureDepart ?? '05h00'} → ${s.heureArrivee ?? '18h00'}`
+              : s.type === 'interne'
+                ? 'Interne'
+                : 'Partenaire AXU',
+            s.formateur,
+            isTrajet ? '' : s.participantsPrevus,
+            PLAN_STATUS_META[s.statut].label,
+            s.note ?? '',
+          ];
+        }),
+      );
+      return;
+    }
+
+    if (activeTab === 'history') {
+      downloadCSV(
+        `hse_${programYear}_historique_ajouts.csv`,
+        [
+          'Date de formation',
+          'Code module',
+          'Intitulé de la formation',
+          'Type',
+          'Lieu de formation',
+          'Participants présents',
+          'Participants absents',
+          'Taux d’absentéisme (%)',
+          'Status',
+          'Commentaire',
+        ],
+        entries.map((e) => [
+          formatDateFR(e.dateFormation),
+          e.moduleCode,
+          e.intituleFormation,
+          e.type === 'interne' ? 'Interne' : 'Partenaire AXU',
+          e.lieuFormation ?? '',
+          e.participants,
+          e.absentCount,
+          computeAbsenteismeRate(e.participants, e.absentCount),
+          REPORT_STATUS_META[getEntryReportStatus(e)].label,
+          e.note ?? '',
+        ]),
+      );
+      return;
+    }
+
+    downloadCSV(
+      `hse_${programYear}_modules.csv`,
+      [
+        'Code',
+        'Module',
+        'Objectif',
+        'Réalisé interne',
+        'Taux interne (%)',
+        'Réalisé AXU',
+        'Taux AXU (%)',
+        'Total réalisé',
+        'Taux global (%)',
+        'Heures/session',
+        'Nb sessions',
+        'Durée prévue (h)',
+      ],
+      dashboardData.modules.map((m) => [
+        m.code,
+        m.module,
+        m.objectif,
+        m.realiseInterne,
+        m.tauxInternePct,
+        m.realiseAxu,
+        m.tauxAxuPct,
+        m.totalRealise,
+        m.tauxAtteinteGlobalPct,
+        m.heuresParSession,
+        m.nbSessions,
+        m.dureeTotaleH,
+      ]),
+    );
+  };
+
+  const handleExportExcel = () => {
+    const totalPresents = entries.reduce((acc, e) => acc + e.participants, 0);
+    const totalAbsents = entries.reduce((acc, e) => acc + e.absentCount, 0);
+    const historyRows: (string | number | null)[][] = entries.map((e) => [
+      formatDateFR(e.dateFormation),
+      MONTHLY_DATA.find((m) => m.moisNum === e.moisNum)?.mois ?? '',
+      getQuarterForMonth(e.moisNum),
+      e.moduleCode,
+      e.intituleFormation,
+      e.type === 'interne' ? 'Interne' : 'Partenaire AXU',
+      e.lieuFormation ?? '',
+      e.participants,
+      e.absentCount,
+      computeAbsenteismeRate(e.participants, e.absentCount),
+      REPORT_STATUS_META[getEntryReportStatus(e)].label,
+      e.note ?? '',
+    ]);
+    if (entries.length > 0) {
+      historyRows.push([
+        `Total (${entries.length} session${entries.length > 1 ? 's' : ''})`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        totalPresents,
+        totalAbsents,
+        computeAbsenteismeRate(totalPresents, totalAbsents),
+        '',
+        '',
+      ]);
+    }
+
+    downloadWorkbookExcel(`hse_${programYear}_tableau_de_bord.xlsx`, [
+      {
+        name: 'Modules',
+        headers: [
+          'Code',
+          'Module',
+          'Objectif',
+          'Réalisé interne',
+          'Taux interne (%)',
+          'Réalisé AXU',
+          'Taux AXU (%)',
+          'Total réalisé',
+          'Taux global (%)',
+          'Heures/session',
+          'Nb sessions',
+          'Durée prévue (h)',
+        ],
+        rows: dashboardData.modules.map((m) => [
+          m.code,
+          m.module,
+          m.objectif,
+          m.realiseInterne,
+          m.tauxInternePct,
+          m.realiseAxu,
+          m.tauxAxuPct,
+          m.totalRealise,
+          m.tauxAtteinteGlobalPct,
+          m.heuresParSession,
+          m.nbSessions,
+          m.dureeTotaleH,
+        ]),
+      },
+      {
+        name: 'Trimestres Q1-Q4',
+        headers: ['Trimestre', 'Code', 'Module', 'Objectif annuel', 'Réalisé interne', 'Part objectif (%)'],
+        rows: dashboardData.quarters.map((q) => [
+          q.trimestre,
+          q.code,
+          q.module,
+          q.objectifAnnuel,
+          q.realiseInterne,
+          q.partObjectifAnnuelPct,
+        ]),
+      },
+      {
+        name: 'Suivi mensuel',
+        headers: ['N° Mois', 'Mois', 'Réalisations internes', 'Durée (h)', 'Remarque'],
+        rows: dashboardData.monthly.map((m) => [
+          m.moisNum,
+          m.mois,
+          m.realisationsInternes,
+          m.dureeHeures,
+          m.remarque ?? '',
+        ]),
+      },
+      {
+        name: 'Historique ajouts',
+        headers: [
+          'Date de formation',
+          'Mois',
+          'Trimestre',
+          'Code module',
+          'Intitulé de la formation',
+          'Type de réalisation',
+          'Lieu de formation',
+          'Participants présents',
+          'Participants absents',
+          "Taux d'absentéisme (%)",
+          'Status',
+          'Commentaire',
+        ],
+        rows: historyRows,
+      },
+      {
+        name: 'Planning trajets',
+        headers: [
+          'Nature',
+          'Région',
+          'Trajet / Axe',
+          'Lieu / Étape',
+          'Distance (km)',
+          'Durée trajet (h)',
+          'Date début',
+          'Date fin',
+          'Code module / Catégorie',
+          'Type',
+          'Formateur / Équipe',
+          'Participants prévus',
+          'Statut',
+          'Remarque',
+        ],
+        rows: plannedSessions.map((s) => {
+          const isTrajet = getSessionEntryKind(s) === 'trajet';
+          const lieuLabel = isTrajet
+            ? `${s.lieuDepart || 'Départ'} → ${s.lieuArrivee || s.lieu}`
+            : s.lieu;
+          return [
+            isTrajet ? 'Trajet' : 'Formation',
+            s.region,
+            s.trajet,
+            lieuLabel,
+            s.distanceKm ?? null,
+            resolveSessionTrajetHours(s) ?? null,
+            formatDateFR(s.dateDebut),
+            formatDateFR(s.dateFin),
+            isTrajet ? s.trajetBadge ?? 'TRAJET' : s.moduleCode,
+            isTrajet
+              ? `${s.heureDepart ?? '05h00'} → ${s.heureArrivee ?? '18h00'}`
+              : s.type === 'interne'
+                ? 'Interne'
+                : 'Partenaire AXU',
+            s.formateur,
+            isTrajet ? null : s.participantsPrevus,
+            PLAN_STATUS_META[s.statut].label,
+            s.note ?? '',
+          ];
+        }),
+      },
+    ]);
+  };
+
+  const navItems: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: 'overview', label: 'Vue globale', icon: LayoutDashboard },
+    { id: 'modules', label: 'Par module', icon: Layers },
+    { id: 'quarters', label: 'Trimestres Q1–Q4', icon: BarChart2 },
+    { id: 'monthly', label: 'Suivi mensuel', icon: Calendar },
+    { id: 'planning', label: 'Calendrier & trajets', icon: CalendarRange },
+    { id: 'history', label: 'Historique ajouts', icon: ClipboardList },
+    { id: 'methodology', label: 'Notes & audit', icon: BookOpen },
+  ];
+
+  const breadcrumbLabel = (() => {
+    if (activeTab === 'overview') return 'Vue globale';
+    if (activeTab === 'modules') {
+      return moduleSubMode === 'grid'
+        ? `Par module · Grille des ${dashboardData.modules.length} modules`
+        : `Par module · ${selectedModule}`;
+    }
+    if (activeTab === 'quarters') return 'Trimestres (Q1–Q4)';
+    if (activeTab === 'monthly') return 'Suivi mensuel';
+    if (activeTab === 'planning') return 'Calendrier annuel & trajets';
+    if (activeTab === 'history') return 'Historique des ajouts';
+    return 'Notes & réconciliation';
+  })();
+
+  const availableYears = useMemo(() => {
+    const base = [2026, 2027, 2028, 2029, 2030];
+    if (!base.includes(programYear)) {
+      return [...base, programYear].sort((a, b) => a - b);
+    }
+    return base;
+  }, [programYear]);
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="h-14 px-3 border-b border-slate-200 border-t-[3px] border-t-[#FFD100] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <img
+            src="/assets/aistudio/image_e9907d29.png"
+            alt="Logo Yas"
+            className="h-7 w-auto object-contain shrink-0"
+          />
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-display text-xs lg:text-[13px] font-bold tracking-tight text-[#0B1F3A] whitespace-nowrap">
+              FORMATION HSE -
+            </span>
+            <div className="relative inline-flex items-center shrink-0">
+              <select
+                value={programYear}
+                onChange={(e) => switchProgramYear(Number(e.target.value))}
+                aria-label="Sélectionner l’année de FORMATION HSE"
+                className="appearance-none font-mono text-xs font-bold text-[#003B82] bg-[#EBF2FC] hover:bg-[#DCE7F9] border border-[#BFDBFE] rounded-md pl-2 pr-5 py-0.5 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#003B82]"
+              >
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3 h-3 text-[#003B82] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className="md:hidden p-1.5 text-slate-500 hover:text-slate-900 shrink-0"
+          aria-label="Fermer le menu"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <nav className="p-2.5 space-y-0.5" aria-label="Navigation principale">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                isActive
+                  ? 'bg-[#003B82] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-[#EBF2FC]/70 hover:text-[#003B82]'
+              }`}
+            >
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : ''}`} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="mt-1 pt-2.5 border-t border-slate-200 px-2.5 flex-1 overflow-y-auto">
+        <div className="px-2 pb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-slate-500">Accès direct par module</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddModuleOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#003B82] hover:text-[#002B61] whitespace-nowrap"
+              title="Ajouter un nouveau module de formation"
+            >
+              <Plus className="w-3 h-3" />
+              Ajouter
+            </button>
+            <button
+              type="button"
+              onClick={openAllModulesGrid}
+              className="text-[11px] font-semibold text-[#003B82] hover:text-[#002B61] whitespace-nowrap"
+            >
+              Voir grille
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-0.5 pb-2">
+          {dashboardData.modules.map((mod) => {
+            const isSelected =
+              activeTab === 'modules' &&
+              moduleSubMode === 'detail' &&
+              selectedModule === mod.code;
+            return (
+              <button
+                key={mod.code}
+                type="button"
+                onClick={() => openModuleDashboard(mod.code)}
+                className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-xs transition-colors ${
+                  isSelected
+                    ? 'bg-[#EBF2FC] text-[#003B82] font-semibold'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span className="truncate text-left">
+                  <span
+                    className={`font-mono text-[11px] mr-1.5 ${
+                      isSelected ? 'text-[#003B82]' : 'text-slate-500'
+                    }`}
+                  >
+                    {mod.code}
+                  </span>
+                  {mod.module}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums shrink-0 text-slate-500">
+                  {formatNumberFR(mod.tauxAtteinteGlobalPct, 0)}%
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsAddModuleOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            className="mt-1.5 w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border border-dashed border-[#003B82]/35 bg-[#F4F7FC] text-[#003B82] hover:bg-[#EBF2FC] text-xs font-medium transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Ajouter un module
+          </button>
+        </div>
+      </div>
+
+      <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500">
+        {programYear === 2026
+          ? 'Source : HSSES_sessions_2026.csv & AXU'
+          : `Exercice ${programYear} · Tableau de bord automatisé`}
+      </div>
+    </div>
+  );
+
+  const appBody = (
+    <div className="min-h-screen bg-[#F4F7FB] text-slate-900 flex flex-col">
+      {gmpQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+      <div className="flex-1 flex">
+      {/* Desktop & Tablet Fixed Sidebar (visible in first view from md upwards) */}
+      <aside className="hidden md:block w-60 lg:w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/40"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full border-r border-slate-200">
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Viewport */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar Contract: Breadcrumb on left, action buttons on right */}
+        <header className="h-14 bg-white border-b border-slate-200 border-t-[3px] border-t-[#FFD100] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-1.5 -ml-1 text-slate-600 hover:text-slate-900 rounded-md"
+              aria-label="Ouvrir la navigation"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/assets/aistudio/image_e9907d29.png"
+                alt="Logo Yas"
+                className="h-8 w-auto object-contain shrink-0"
+              />
+              <div className="flex items-center gap-2 text-xs sm:text-sm truncate">
+                <span className="text-[#003B82] font-medium whitespace-nowrap">
+                  FORMATION HSE - {programYear}
+                </span>
+                <span className="text-slate-300">/</span>
+                <h1 className="font-semibold text-[#0B1F3A] truncate">{breadcrumbLabel}</h1>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAddModal()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#003B82] text-white rounded-md hover:bg-[#002B61] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#FFD100]" />
+              <span>Ajouter participants</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
+              title="Télécharger le tableau de bord complet au format Excel (.xlsx)"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Excel (.xlsx)</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#0B1F3A] text-white rounded-md hover:bg-[#003B82] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Exporter CSV</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile inline navigation bar so tabs are visible in first view on small screens */}
+        <nav
+          className="md:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto"
+          aria-label="Navigation mobile"
+        >
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  isActive
+                    ? 'bg-[#003B82] text-white'
+                    : 'text-slate-600 bg-slate-100 hover:text-[#003B82]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <main className="flex-1 p-4 sm:p-6 max-w-[1380px] w-full mx-auto">
+          {activeTab === 'overview' && (
+            <OverviewView
+              year={programYear}
+              modules={dashboardData.modules}
+              quarters={dashboardData.quarters}
+              monthly={dashboardData.monthly}
+              globals={dashboardData.globals}
+              entries={entries}
+              addedEntriesCount={entries.length}
+              onOpenModule={openModuleDashboard}
+              onOpenAllModulesGrid={openAllModulesGrid}
+              onOpenAddModal={(code) => openAddModal(code)}
+              onOpenAddModule={() => setIsAddModuleOpen(true)}
+              onOpenEditObjectif={(code) => openEditObjectifModal(code)}
+              onOpenEditAxu={(code) => openEditAxuModal(code)}
+              onRemoveEntry={handleRemoveEntry}
+              onUpdateEntryStatus={handleUpdateEntryStatus}
+              onResetAllEntries={handleResetAllEntries}
+            />
+          )}
+          {activeTab === 'modules' && (
+            <ModuleDashboardView
+              year={programYear}
+              modules={dashboardData.modules}
+              quarters={dashboardData.quarters}
+              entries={entries}
+              globals={dashboardData.globals}
+              selectedCode={selectedModule}
+              onSelectCode={setSelectedModule}
+              subMode={moduleSubMode}
+              onChangeSubMode={setModuleSubMode}
+              onOpenAddModal={(code) => openAddModal(code)}
+              onOpenAddModule={() => setIsAddModuleOpen(true)}
+              onOpenEditObjectif={(code) => openEditObjectifModal(code)}
+              onOpenEditAxu={(code) => openEditAxuModal(code)}
+            />
+          )}
+          {activeTab === 'quarters' && (
+            <QuarterlyView
+              year={programYear}
+              modules={dashboardData.modules}
+              quarters={dashboardData.quarters}
+              entries={entries}
+              globals={dashboardData.globals}
+              onSelectModule={openModuleDashboard}
+            />
+          )}
+          {activeTab === 'monthly' && (
+            <MonthlyView
+              year={programYear}
+              monthly={dashboardData.monthly}
+              modules={dashboardData.modules}
+              entries={entries}
+              globals={dashboardData.globals}
+              onOpenAddForMonth={(moisNum, moduleCode) => openAddModal(moduleCode, moisNum)}
+            />
+          )}
+          {activeTab === 'planning' && (
+            <PlanningView
+              year={programYear}
+              modules={dashboardData.modules}
+              globals={dashboardData.globals}
+              sessions={plannedSessions}
+              onSaveSession={handleSavePlannedSession}
+              onUpdateStatus={handleUpdatePlannedStatus}
+              onDeleteSession={handleDeletePlannedSession}
+              onConvertToRealisation={handleConvertPlannedToRealisation}
+              onResetPlanning={handleResetPlanning}
+              onClearPlanning={handleClearPlanning}
+            />
+          )}
+          {activeTab === 'history' && (
+            <HistoryView
+              year={programYear}
+              entries={entries}
+              modules={dashboardData.modules}
+              onRemoveEntry={handleRemoveEntry}
+              onUpdateEntryStatus={handleUpdateEntryStatus}
+              onResetAll={handleResetAllEntries}
+              onOpenAddModal={(code) => openAddModal(code)}
+            />
+          )}
+          {activeTab === 'methodology' && <MethodologyView />}
+        </main>
+      </div>
+
+      <AddParticipantsModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        year={programYear}
+        initialModuleCode={modalInitialModule}
+        initialMoisNum={modalInitialMonth}
+        modules={dashboardData.modules}
+        monthly={dashboardData.monthly}
+        entries={entries}
+        onAddEntry={handleAddEntry}
+        onRemoveEntry={handleRemoveEntry}
+        onUpdateEntryStatus={handleUpdateEntryStatus}
+      />
+
+      <EditObjectifModal
+        isOpen={isEditObjectifOpen}
+        onClose={() => setIsEditObjectifOpen(false)}
+        initialModuleCode={editObjectifModule}
+        currentYear={programYear}
+        modules={dashboardData.modules}
+        objectifOverrides={objectifOverrides}
+        onSaveObjectif={handleSaveObjectif}
+        onResetObjectifs={handleResetObjectifs}
+      />
+
+      <EditAxuModal
+        isOpen={isEditAxuOpen}
+        onClose={() => setIsEditAxuOpen(false)}
+        initialModuleCode={editAxuModule}
+        modules={dashboardData.modules}
+        entries={entries}
+        axuOverrides={axuOverrides}
+        onSaveAxu={handleSaveAxu}
+        onResetAxu={handleResetAxu}
+      />
+
+      <AddModuleModal
+        isOpen={isAddModuleOpen}
+        onClose={() => setIsAddModuleOpen(false)}
+        year={programYear}
+        existingModules={dashboardData.modules}
+        customModules={customModules}
+        onAddModule={handleAddCustomModule}
+        onRemoveCustomModule={handleRemoveCustomModule}
+      />
+
+      <ConfirmDeleteHistoryModal
+        target={deleteHistoryTarget}
+        onClose={() => setDeleteHistoryTarget(null)}
+        onConfirmDeleteSingle={performRemoveEntry}
+        onConfirmResetAll={performResetAllEntries}
+      />
+      </div>
+    </div>
+  );
+
+  if (!GOOGLE_MAPS_API_KEY) {
+    return appBody;
+  }
+
+  return (
+    <APIProvider
+      apiKey={GOOGLE_MAPS_API_KEY}
+      language="fr"
+      region="MG"
+      libraries={['routes', 'marker']}
+    >
+      {appBody}
+    </APIProvider>
+  );
+}

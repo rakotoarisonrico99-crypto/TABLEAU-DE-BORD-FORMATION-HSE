@@ -1,0 +1,9 @@
+id,date,jour,type,activite,detail,lieu_depart,lieu_arrivee,periode,heure_debut,heure_fin,duree_minutes,duree_heures,statut,remarques
+1,2026-11-23,lundi,trajet,Trajet routier,,Antananarivo,Fianarantsoa,journée,05:00,18:00,780,13,à faire,
+2,2026-11-24,mardi,trajet,Trajet routier,,Fianarantsoa,Toliara,journée,05:00,18:00,780,13,à faire,
+3,2026-11-25,mercredi,formation,Travail en hauteur,théorique,,,matin,08:30,12:00,210,3.5,à faire,
+4,2026-11-25,mercredi,formation,Travail en hauteur,théorique,,,après-midi,13:30,16:00,150,2.5,à faire,
+5,2026-11-26,jeudi,formation,Travail en hauteur,pratique,,,matin,08:30,12:00,210,3.5,à faire,
+6,2026-11-26,jeudi,formation,Travail en hauteur,pratique,,,après-midi,13:30,16:00,150,2.5,à faire,
+7,2026-11-27,vendredi,formation,Équipier de première intervention,,,,matin,08:30,12:00,210,3.5,à faire,
+8,2026-11-27,vendredi,formation,Équipier de première intervention,,,,après-midi,13:30,16:00,150,2.5,à faire,

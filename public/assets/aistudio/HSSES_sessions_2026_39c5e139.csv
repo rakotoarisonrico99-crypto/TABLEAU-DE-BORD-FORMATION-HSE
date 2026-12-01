@@ -1,0 +1,99 @@
+id_session,mois,module,date_debut,date_fin,nb_jours,lieu,duree_texte,duree_heures,participants,presents,absents,taux_presence,remarques
+S001,2026-02,Évacuation incendie,2026-02-24,2026-02-24,1,Barikadimy,2 h (1 jour),2,15,14,1,0.9333,1 absent : RAMANANDAVA Tahina (voir feuille « absents »)
+S002,2026-02,Évacuation incendie,2026-02-25,2026-02-25,1,Barikadimy,2 h (1 jour),2,16,16,0,1.0,Colonne de présence datée 24/02/2026 dans le rapport (coquille pour le 25/02)
+S003,2026-02,Équipier de première intervention,2026-02-26,2026-02-26,1,Barikadimy,2 h (1 jour),2,8,8,0,1.0,"Durée de 2 h (4 h en août, 8 h en septembre) ; 2 participants (RAZAFINDRAKOTO Diamondra, RASOARILALAO MENJANAHARY Sitraka) ont aussi suivi l'évacuation incendie du 24/02"
+S004,2026-02,Évacuation incendie,2026-02-27,2026-02-27,1,Barikadimy,2 h (1 jour),2,17,17,0,1.0,
+S005,2026-03,Évaluation des risques,2026-03-03,2026-03-03,1,Barikadimy,4 h,4,6,6,0,1.0,
+S006,2026-03,Évaluation des risques,2026-03-04,2026-03-04,1,Barikadimy,4 h,4,10,10,0,1.0,"Rapport fourni en double (même contenu), compté une fois"
+S007,2026-03,Évaluation des risques,2026-03-05,2026-03-05,1,Barikadimy,4 h,4,11,11,0,1.0,
+S008,2026-03,Évaluation des risques,2026-03-06,2026-03-06,1,Barikadimy,4 h,4,10,10,0,1.0,Colonne de présence datée 05/03/2026 dans le rapport
+S009,2026-03,Évacuation incendie,2026-03-11,2026-03-11,1,Ambondrona,2 h,2,13,12,1,0.9231,Absent : Dominique RAKOTOTSIMBARIMANANA
+S010,2026-03,Évacuation incendie,2026-03-13,2026-03-13,1,Ambondrona,2 h,2,14,14,0,1.0,
+S011,2026-03,Évaluation des risques,2026-03-18,2026-03-18,1,Salle INSCAE,4 h,4,4,4,0,1.0,
+S012,2026-03,Évaluation des risques,2026-03-19,2026-03-19,1,Salle INSCAE 3ème étage,4 h,4,3,3,0,1.0,
+S013,2026-03,Opération de levage,2026-03-23,2026-03-24,2,Barikadimy - Ambondrona,16 h (2 jours),16,5,3,2,0.6,"Formation de 2 jours : absent un jour ou les deux = absent. Absents : Ephrem RADOMIZAHA (23 et 24/03), Pahy RAMAMONJY (24/03)"
+S014,2026-03,Équipier de première intervention,2026-03-25,2026-03-25,1,Barikadimy,8 h,8,11,11,0,1.0,
+S015,2026-03,Équipier de première intervention,2026-03-26,2026-03-26,1,Barikadimy,8 h,8,8,8,0,1.0,
+S016,2026-03,Équipier de première intervention,2026-03-27,2026-03-27,1,Barikadimy,8 h,8,12,12,0,1.0,
+S017,2026-03,Équipier de première intervention,2026-03-30,2026-03-30,1,Ambondrona,8 h,8,8,8,0,1.0,
+S018,2026-03,Évacuation incendie,2026-03-31,2026-03-31,1,Barikadimy,2 h,2,2,2,0,1.0,
+S019,2026-04,Gestes et postures au travail,2026-04-01,2026-04-01,1,Barikadimy,2 h,2,3,3,0,1.0,Intitulé vide dans le rapport (titre pris du nom du fichier)
+S020,2026-04,Mécanisme de gestion des griefs,2026-04-02,2026-04-02,1,Barikadimy,2 h,2,11,11,0,1.0,Session 1 (rapport V1)
+S021,2026-04,Mécanisme de gestion des griefs,2026-04-02,2026-04-02,1,Barikadimy,2 h,2,5,5,0,1.0,"Session 2 (rapport V2), groupe différent de la V1"
+S022,2026-04,Mécanisme de gestion des griefs,2026-04-03,2026-04-03,1,Barikadimy,2 h,2,10,10,0,1.0,Session 1 (rapport V1)
+S023,2026-04,Mécanisme de gestion des griefs,2026-04-03,2026-04-03,1,Barikadimy,2 h,2,6,6,0,1.0,"Session 2 (rapport V2), groupe différent de la V1"
+S024,2026-04,Évaluation des risques,2026-04-07,2026-04-07,1,Salle Barikadimy,4 h,4,8,8,0,1.0,
+S025,2026-04,Évaluation des risques,2026-04-08,2026-04-08,1,Salle Barikadimy,4 h,4,3,3,0,1.0,
+S026,2026-04,Opération de levage,2026-04-09,2026-04-10,2,Barikadimy - sur terrain,16 h (2 jours),16,7,4,3,0.5714,"Formation de 2 jours : absent un jour ou les deux = absent. Absents (les 2 jours) : Herilaza RAZAFINDRAKOTO, Tokiniaina HASINJAKA, Juno RAFIDISON"
+S027,2026-04,Équipier de première intervention,2026-04-14,2026-04-14,1,Rooftop Analakely,7 h,7,4,4,0,1.0,
+S028,2026-04,Gestes et postures au travail,2026-04-15,2026-04-15,1,INSCAE,2 h,2,4,4,0,1.0,Lieu et durée inversés dans le rapport ; colonne de présence datée 15/04/2025 (coquille)
+S029,2026-04,Équipier de première intervention,2026-04-16,2026-04-16,1,Ambondrona,8 h,8,13,11,2,0.8462,"L'en-tête indique 11 participants mais 13 personnes sont listées. Absents : James Constant HERINIAINA, Ephrem RADOMIZAHA"
+S030,2026-04,Opération et sauvetage en hauteur,2026-04-20,2026-04-21,2,Ambondrona - sur terrain,14 h (2 jours),14,2,2,0,1.0,
+S031,2026-04,Équipier de première intervention,2026-04-22,2026-04-22,1,Lazaret,1 journée,,7,7,0,1.0,"Rapports V1 et V2 identiques, comptés une seule fois"
+S032,2026-04,Opération et sauvetage en hauteur,2026-04-23,2026-04-24,2,Lazaret - Ambondrona - sur terrain,16 h (2 jours),16,3,3,0,1.0,Durée notée « 16 » sans unité dans le rapport
+S033,2026-04,Évacuation incendie,2026-04-24,2026-04-24,1,Barikadimy,2 h,2,8,7,1,0.875,Session 1 (rapport V1). Absente : Lovamalala ANDRIANANTENAINA
+S034,2026-04,Évacuation incendie,2026-04-24,2026-04-24,1,Barikadimy,2 h,2,3,3,0,1.0,"Session 2 (rapport V2), groupe différent de la V1"
+S035,2026-04,Évaluation des risques,2026-04-27,2026-04-27,1,Salle Barikadimy,2 h,2,15,12,3,0.8,"Durée de 2 h (4 h dans les autres sessions). Absents : Miora Tatamo RAKOTOMALALA, Soloniaina Dominique RAKOTOTSIMBARIMANANA, Henintsoa RANDRIAMAMPIANINA"
+S036,2026-04,Mécanisme de gestion des griefs,2026-04-27,2026-04-27,1,Barikadimy,2 h,2,5,5,0,1.0,
+S037,2026-04,Travail en hauteur,2026-04-28,2026-04-29,2,Miarinarivo - sur terrain,16 h (2 jours),16,4,4,0,1.0,
+S038,2026-04,Travail en hauteur,2026-04-30,2026-05-04,2,Miarinarivo - sur terrain,16 h (2 jours),16,4,3,1,0.75,Formation de 2 jours (30/04 et 04/05/2026). L'en-tête indique 3 participants mais 4 personnes sont listées. Absent les 2 jours : Njiva RANDRIANARIVELO
+S039,2026-05,Évacuation incendie,2026-05-04,2026-05-04,1,Barikadimy,2 h,2,5,4,1,0.8,Absent : Ony RAJAOBELINA
+S040,2026-05,Opération de levage,2026-05-05,2026-05-06,2,Barikadimy - sur terrain,12 h (2 jours),12,1,1,0,1.0,Une seule personne formée ; durée de 12 h (16 h dans les autres sessions)
+S041,2026-05,Évacuation incendie,2026-05-06,2026-05-06,1,Rooftop Analakely,2 h,2,6,3,3,0.5,"Session du rapport v2. Absents : Tsikiarifenitra FIAREMANTSOA, Paris RABENITANY, Olivier Serge ZO ONJANIRINA (présent à l'autre session du jour)"
+S042,2026-05,Évacuation incendie,2026-05-06,2026-05-06,1,Rooftop Analakely,1 h 30,1.5,6,5,1,0.8333,"Session du rapport v11, groupe différent du v2. Absent : Paris RABENITANY"
+S043,2026-05,Évacuation incendie,2026-05-08,2026-05-08,1,Ambondrona,2 h,2,6,5,1,0.8333,Fichier nommé « 2025 » mais daté 08/05/2026 dans le rapport. Absent : Lalaina RANDRIAMAMONJY
+S044,2026-05,Évacuation incendie,2026-05-11,2026-05-11,1,Data Center Toliara,2 h,2,1,1,0,1.0,Une seule personne formée
+S045,2026-05,Mécanisme de gestion des griefs,2026-05-11,2026-05-11,1,Data Center Toliara,2 h,2,4,4,0,1.0,Session du rapport V1
+S046,2026-05,Mécanisme de gestion des griefs,2026-05-11,2026-05-11,1,Data Center Toliara,2 h,2,2,2,0,1.0,"Session du rapport V2, groupe différent de la V1"
+S047,2026-05,Travail en hauteur,2026-05-12,2026-05-13,2,Data Center Toliara,16 h (2 jours),16,5,5,0,1.0,
+S048,2026-05,Évaluation des risques,2026-05-15,2026-05-15,1,Data Center Toliara,4 h,4,10,10,0,1.0,"Rapport v2 (fourni en double, compté une fois)"
+S049,2026-05,Évaluation des risques,2026-05-15,2026-05-15,1,Data Center Toliara,4 h,4,2,2,0,1.0,"Rapport v1, groupe différent du v2"
+S050,2026-05,Opération et sauvetage en hauteur,2026-05-18,2026-05-19,2,Data Center Toliara,16 h (2 jours),16,6,6,0,1.0,
+S051,2026-05,Opération de levage,2026-05-20,2026-05-21,2,Data Center Toliara,16 h (2 jours),16,6,6,0,1.0,
+S052,2026-05,Équipier de première intervention,2026-05-22,2026-05-22,1,Data Center Toliara,1 journée,,4,4,0,1.0,
+S053,2026-05,Évaluation des risques,2026-05-26,2026-05-26,1,Data Center Toliara,4 h,4,3,3,0,1.0,
+S054,2026-05,Opération et sauvetage en hauteur,2026-05-28,2026-05-29,2,Data Center Toliara,16 h (2 jours),16,3,3,0,1.0,
+S055,2026-06,Opération de levage,2026-06-01,2026-06-02,2,Data Center Toliara,16 h (2 jours),16,6,6,0,1.0,
+S056,2026-06,Travail en hauteur,2026-06-05,2026-06-08,2,Data Center Fort Dauphin,16 h (2 jours),16,3,3,0,1.0,Formation de 2 jours (05/06 et 08/06/2026)
+S057,2026-06,Opération de levage,2026-06-09,2026-06-10,2,Data Center Fort Dauphin,16 h (2 jours),16,6,6,0,1.0,
+S058,2026-06,Évaluation des risques,2026-06-10,2026-06-10,1,Data Center Fort Dauphin,4 h,4,2,2,0,1.0,
+S059,2026-06,Opération et sauvetage en hauteur,2026-06-11,2026-06-12,2,Data Center Fort Dauphin,16 h (2 jours),16,5,5,0,1.0,Date saisie « 11-12/06//2026 » dans le rapport (coquille)
+S060,2026-06,Mécanisme de gestion des griefs,2026-06-15,2026-06-15,1,Data Center Fort Dauphin,2 h,2,2,2,0,1.0,
+S061,2026-06,Opération de levage,2026-06-16,2026-06-17,2,Data Center Fort Dauphin,16 h (2 jours),16,4,4,0,1.0,
+S062,2026-06,Travail en hauteur,2026-06-24,2026-06-25,2,Ambondrona,12 h (2 jours),12,4,4,0,1.0,Durée de 12 h (16 h dans les autres sessions de travail en hauteur)
+S063,2026-07,Travail en hauteur,2026-07-02,2026-07-03,2,Salle Ambondrona – Campus Yas,12 h (2 jours),12,3,3,0,1.0,Durée de 12 h (16 h dans certaines autres sessions de travail en hauteur)
+S064,2026-07,Opération de levage,2026-07-06,2026-07-07,2,Hôtel Tamana Ihosy,12 h (2 jours),12,4,4,0,1.0,Durée de 12 h (16 h dans certaines autres sessions de levage)
+S065,2026-07,Opération et sauvetage en hauteur,2026-07-08,2026-07-09,2,Hôtel Tamana Ihosy,16 h (2 jours),16,5,5,0,1.0,"Les 5 participants sont aussi marqués présents le 09/07 en « Travail en hauteur » (09-10/07) ; matricule 210606 pour RAMANAMIRIJA Philippe, contre 218686 dans les autres rapports"
+S066,2026-07,Travail en hauteur,2026-07-09,2026-07-10,2,Hôtel Tamana Ihosy,12 h (2 jours),12,7,7,0,1.0,Chevauchement le 09/07 avec la session de sauvetage en hauteur (08-09/07) pour 5 participants
+S067,2026-07,Travail en hauteur,2026-07-13,2026-07-14,2,Data Center Fianarantsoa,16 h (2 jours),16,3,3,0,1.0,Les 3 participants sont aussi marqués présents le 14/07 en « Opération de levage » (14-15/07)
+S068,2026-07,Opération de levage,2026-07-14,2026-07-15,2,Data Center Fianarantsoa,12 h (2 jours),12,5,5,0,1.0,"3 participants (RANDRIAMANANTENA, BEVA, NIRAKA) sont aussi marqués présents le 14/07 en « Travail en hauteur » (13-14/07) ; durée de 12 h (16 h dans d'autres sessions de levage)"
+S069,2026-07,Opération et sauvetage en hauteur,2026-07-16,2026-07-17,2,Data Center Fianarantsoa,16 h (2 jours),16,2,2,0,1.0,
+S070,2026-07,Opération de levage,2026-07-20,2026-07-21,2,Data Center Fianarantsoa,16 h (2 jours),16,5,5,0,1.0,
+S071,2026-07,Opération et sauvetage en hauteur,2026-07-22,2026-07-23,2,Data Center Fianarantsoa,16 h (2 jours),16,5,5,0,1.0,
+S072,2026-07,Opération de levage,2026-07-27,2026-07-28,2,Hôtel Délices Manakara,16 h (2 jours),16,5,5,0,1.0,
+S073,2026-07,Opération et sauvetage en hauteur,2026-07-29,2026-07-30,2,Hôtel Délices Manakara,1 h (selon le rapport),1,4,4,0,1.0,Durée saisie « 1 Heures » dans le rapport (probablement une coquille ; 16 h pour les autres sessions de sauvetage)
+S074,2026-07,Travail en hauteur,2026-07-31,2026-07-31,1,Hôtel Délices Manakara,8 h (1 jour),8,6,6,0,1.0,Formation d'un seul jour (31/07/2026)
+S075,2026-08,Travail en hauteur,2026-08-04,2026-08-05,2,Bezanozano Hôtel Moramanga,10 h (2 jours),10,6,6,0,1.0,
+S076,2026-08,Travail en hauteur,2026-08-06,2026-08-07,2,Maison des Jeunes Brickaville,10 h (2 jours),10,7,7,0,1.0,
+S077,2026-08,Travail en hauteur,2026-08-10,2026-08-10,1,Data Center Toamasina,8 h (1 jour),8,9,9,0,1.0,Formation d'un seul jour
+S078,2026-08,Travail en hauteur,2026-08-11,2026-08-11,1,Data Center Toamasina,8 h (1 jour),8,9,9,0,1.0,Formation d'un seul jour ; 9 participants différents de la session du 10/08
+S079,2026-08,Opération et sauvetage en hauteur,2026-08-12,2026-08-13,2,Data Center Toamasina,12 h (2 jours),12,7,7,0,1.0,Chevauchement le 13/08 : 6 des 7 participants sont aussi marqués présents en « Opération de levage » (13-14/08)
+S080,2026-08,Opération de levage,2026-08-13,2026-08-14,2,Data Center Toamasina,12 h (2 jours),12,6,6,0,1.0,Chevauchement le 13/08 avec la session de sauvetage en hauteur (12-13/08) pour les 6 participants
+S081,2026-08,Travail en hauteur,2026-08-17,2026-08-17,1,Data Center Antsirabe,8 h (1 jour),8,6,6,0,1.0,Formation d'un seul jour
+S082,2026-08,Opération et sauvetage en hauteur,2026-08-18,2026-08-19,2,Data Center Toamasina,12 h (2 jours),12,2,2,0,1.0,Colonnes de présence datées 18/07 et 19/07/2026 dans le rapport (coquille pour août) ; lieu indiqué Toamasina alors que les 2 participants sont aussi dans les sessions d'Antsirabe (17/08 et 20-21/08) : à vérifier
+S083,2026-08,Opération de levage,2026-08-20,2026-08-21,2,Data Center Antsirabe,12 h (2 jours),12,4,4,0,1.0,
+S084,2026-08,Opération de levage,2026-08-24,2026-08-25,2,Data Center Antsirabe,16 h (2 jours),16,3,3,0,1.0,Durée de 16 h (12 h dans les autres sessions de levage d'août)
+S085,2026-08,Opération et sauvetage en hauteur,2026-08-26,2026-08-27,2,Data Center Antsirabe,12 h (2 jours),12,5,5,0,1.0,
+S086,2026-08,Équipier de première intervention,2026-08-28,2026-08-28,1,Data Center Antsirabe,4 h (1 jour),4,8,8,0,1.0,Nouveau module en août (intitulé « Équipier de premier intervention » dans le rapport)
+S087,2026-08,Opération et sauvetage en hauteur,2026-08-31,2026-09-01,2,CEM Betela Morondava,12 h (2 jours),12,5,5,0,1.0,Session à cheval sur août et septembre
+S088,2026-09,Opération de levage,2026-09-02,2026-09-03,2,CEM Betela Morondava,12 h (2 jours),12,5,5,0,1.0,"Le rapport annonce 04 participants mais 5 personnes sont listées, toutes présentes : 5 retenus"
+S089,2026-09,Travail en hauteur,2026-09-04,2026-09-04,1,CEM Betela Morondava,8 h (1 jour),8,7,7,0,1.0,Formation d'un seul jour
+S090,2026-09,Opération et sauvetage en hauteur,2026-09-07,2026-09-08,2,CEM Betela Morondava,12 h (2 jours),12,6,6,0,1.0,
+S091,2026-09,Opération de levage,2026-09-09,2026-09-10,2,CEM Betela Morondava,12 h (2 jours),12,6,6,0,1.0,
+S092,2026-09,Équipier de première intervention,2026-09-11,2026-09-11,1,CEM Betela Morondava,8 h (1 jour),8,10,10,0,1.0,"Le rapport annonce 08 participants mais 10 personnes sont listées, toutes présentes : 10 retenus ; matricule « LCS » pour RAMAMONJISOA N. Joeline ; durée de 8 h (4 h en août)"
+S093,2026-09,Travail en hauteur,2026-09-17,2026-09-18,2,Campus Galaxy – Salle Ambondrona,16 h (2 jours),16,4,4,0,1.0,Durée de 16 h (12 h pour la session du 23-24/09)
+S094,2026-09,Opération de levage,2026-09-21,2026-09-22,2,Campus Yas – Salle Ambondrona,12 h (2 jours),12,3,3,0,1.0,
+S095,2026-09,Opération et sauvetage en hauteur,2026-09-23,2026-09-24,2,Campus Yas – Salle Ambondrona,12 h (2 jours),12,4,4,0,1.0,Les 4 mêmes participants sont marqués présents les 23 et 24/09 aussi en « Travail en hauteur » : chevauchement à vérifier
+S096,2026-09,Travail en hauteur,2026-09-23,2026-09-24,2,Campus Yas – Salle Ambondrona,12 h (2 jours),12,4,4,0,1.0,Les 4 mêmes participants sont marqués présents les 23 et 24/09 aussi en « Opération et sauvetage en hauteur » : chevauchement à vérifier
+S097,2026-10,Travail en hauteur,2026-10-15,2026-10-16,2,Campus Ambondrona,16 h (2 jours),16,3,3,0,1.0,
+S098,2026-10,Inspection et gestion des équipements,2026-10-22,2026-10-22,1,Campus Ambondrona,8 h (1 jour),8,5,5,0,1.0,Nouveau module en octobre ; nom du fichier daté « 20 oct. » alors que le rapport indique le 22/10/2026 (date du rapport retenue)

@@ -1,0 +1,28 @@
+id,module,date_formation,lieu,participants_prevus,presents,absents,remarques
+1,Équipier de première intervention (EPI),04/02/2026,,4,4,0,
+2,Travaux en hauteur,05-06/03/2026,Axian University (pratique sur site TOA),8,8,0,
+3,Travaux en hauteur,12-13/03/2026,Axian University (pratique sur site TOA),5,5,0,
+4,Sauvetage en hauteur,12-16/03/2026,Salle de formation 1 – Immeuble Titan VI,12,8,4,4 absents sur 12 prévus
+5,Équipier de première intervention (EPI),16/03/2026,Axian University,5,5,0,
+6,Rope rigging (cordage et levage),18-19 et 23/03/2026,Techskills,8,8,0,
+7,Évaluation de risques,23/03/2026,,5,5,0,
+8,Travaux en hauteur,08-09/04/2026,Labo énergie – Axian University,5,5,0,
+9,Évaluation de risques,27/04/2026,,4,4,0,
+10,Équipier de première intervention (EPI),11/06/2026,,10,10,1,11 personnes listées pour 10 prévues
+11,Évaluation de risques,12/06/2026,,13,13,0,
+12,Équipier de première intervention (EPI),17/06/2026,,10,6,2,8 personnes listées pour 10 prévues
+13,Équipier de première intervention (EPI),01/07/2026,,8,8,1,9 personnes listées pour 8 prévues
+14,Travaux en hauteur,06-07/07/2026,Data center Toamasina,12,11,2,13 personnes listées pour 12 prévues
+15,Travaux en hauteur,13-14/07/2026,YAS Nosy Be,5,5,0,
+16,Travaux en hauteur,17-18/07/2026,Data center Sambava,11,11,0,Le titre du fichier indique 17-18/08 mais le rapport indique juillet
+17,Travaux en hauteur,27-28/07/2026,Axian University (Mahajanga),13,13,0,
+18,Travaux en hauteur,29-30/07/2026,Data center Antsirabe,3,3,0,
+19,Travaux en hauteur,03-04/08/2026,Salle de formation 5 – Axian University,10,9,1,
+20,Travaux en hauteur,10-11/08/2026,Salle de formation 5 – Axian University,11,11,0,Liste : 11 présents ; tableau des notes : 1 « Absent » avec une note finale. À vérifier
+21,Travaux en hauteur,10-11/08/2026,Data center Antsohihy,10,10,0,
+22,Travaux en hauteur,31/08-01/09/2026,Axian University,10,10,0,
+23,Équipier de première intervention (EPI),07/09/2026,,4,4,0,
+24,Travaux en hauteur,10-11/09/2026,Axian University,6,6,0,
+25,Activités de levage,17-21/09/2026,Site TANM 035 Ampasapito,6,6,0,
+26,Évaluation de risques,22/09/2026,Salle de formation 1 – Axian University,8,8,0,
+27,Équipier de première intervention (EPI),24/09/2026,Data center Tamatave,12,12,0,
