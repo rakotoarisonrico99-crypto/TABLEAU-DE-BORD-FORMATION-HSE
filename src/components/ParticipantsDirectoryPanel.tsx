@@ -294,10 +294,19 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <span
+                        title={
+                          r.idSession.startsWith('RAP-')
+                            ? 'Enregistré automatiquement depuis Rapport de formation'
+                            : r.idSession.startsWith('SAJ-')
+                              ? 'Ajout manuel'
+                              : 'Session programme HSE'
+                        }
                         className={`inline-flex items-center px-2 py-0.5 rounded font-mono font-semibold text-[11px] ${
-                          r.idSession.startsWith('SAJ-')
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-[#EBF2FC] text-[#003B82]'
+                          r.idSession.startsWith('RAP-')
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : r.idSession.startsWith('SAJ-')
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-[#EBF2FC] text-[#003B82]'
                         }`}
                       >
                         {r.idSession}

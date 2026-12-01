@@ -34,6 +34,8 @@ import {
   hasActiveHistoryFilters,
 } from './HistoryFilterBar';
 import { MonthlyParticipantsModal } from './MonthlyParticipantsModal';
+import { ActionPlanSection } from './ActionPlanSection';
+import { ActionPlanItem } from '../data/actionPlan';
 
 type SortField = 'default' | 'taux' | 'total' | 'objectif' | 'interne';
 
@@ -54,6 +56,13 @@ interface OverviewViewProps {
   onRemoveEntry: (id: string) => void;
   onUpdateEntryStatus: (id: string, status: ReportStatus) => void;
   onResetAllEntries: () => void;
+  actionPlanItems: ActionPlanItem[];
+  onAddActionItem: (item: Omit<ActionPlanItem, 'id' | 'createdAt'>) => void;
+  onUpdateActionItem: (
+    id: string,
+    patch: Partial<Omit<ActionPlanItem, 'id' | 'createdAt'>>,
+  ) => void;
+  onDeleteActionItem: (id: string) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -73,6 +82,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onRemoveEntry,
   onUpdateEntryStatus,
   onResetAllEntries,
+  actionPlanItems,
+  onAddActionItem,
+  onUpdateActionItem,
+  onDeleteActionItem,
 }) => {
   const [perimeter, setPerimeter] = useState<'recalculated' | 'source'>('recalculated');
   const [sortField, setSortField] = useState<SortField>('default');
@@ -315,6 +328,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <QuarterlyCumulativeComboChart
             quarters={quarters}
             entries={entries}
+            year={year}
             onSelectModule={onOpenModule}
             title="Rythme trimestriel interne (Q1 – Q4)"
             subtitle={`Réalisations internes et durée trimestrielle (${formatNumberFR(globals.realiseInterneTotal)} pers.)`}
@@ -343,13 +357,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           downloadFilename={`dynamique_mensuelle_globale_${year}.png`}
         />
 
-        <div className="mt-5 pt-4 border-t border-slate-100">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="mt-6 pt-5 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#0B1F3A]">
+              <h3 className="text-base font-bold text-[#0B1F3A]">
                 Suivi mensuel détaillé ({year})
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs sm:text-[13px] text-slate-600 mt-0.5">
                 Sessions, réalisations internes, absents, taux d’absentéisme, volume horaire et part de l’objectif · Cliquez sur une ligne pour voir la liste des participants
               </p>
             </div>
@@ -363,148 +377,150 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   globals.objectifTotal,
                 )
               }
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               Télécharger en image
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-slate-500 border-b border-slate-200">
-                  <th className="py-2 text-left font-medium">Période</th>
-                  <th className="py-2 text-right font-medium">Sessions</th>
-                  <th className="py-2 text-right font-medium">Réalisé interne</th>
-                  <th className="py-2 text-right font-medium">Absents</th>
-                  <th className="py-2 text-right font-medium">Taux d’absentéisme</th>
-                  <th className="py-2 text-right font-medium">Durée (h)</th>
-                  <th className="py-2 text-right font-medium">Part de l’objectif</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                {monthlyDetail.rows.map((m) => {
-                  const hrs = m.dureeHeures;
-                  const rateColor =
-                    m.absenteeismRate === null
-                      ? 'text-slate-400'
-                      : m.absenteeismRate >= 25
-                        ? 'text-rose-600'
-                        : m.absenteeismRate > 0
-                          ? 'text-amber-600'
-                          : 'text-emerald-600';
-                  return (
-                    <tr
-                      key={m.moisNum}
-                      onClick={() => setParticipantsModalMonth(m.moisNum)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setParticipantsModalMonth(m.moisNum);
-                        }
-                      }}
-                      tabIndex={0}
-                      title={`Voir la liste des participants de ${m.mois} ${year}`}
-                      className="group cursor-pointer hover:bg-[#EBF2FC]/60 focus-visible:outline-2 focus-visible:outline-[#003B82] transition-colors"
-                    >
-                      <td className="py-2 text-left font-sans font-medium text-slate-800">
-                        <span className="inline-flex items-center gap-1.5 group-hover:text-[#003B82] transition-colors">
-                          <span>{m.mois}</span>
-                          {m.sessionsCount !== null && m.sessionsCount > 0 && (
-                            <Users className="w-3 h-3 text-slate-400 group-hover:text-[#003B82] transition-colors" />
-                          )}
-                          <ChevronRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 text-[#003B82] transition-all" />
-                        </span>
-                      </td>
-                      <td className="py-2 text-right text-[#0B1F3A] font-semibold">
-                        {m.sessionsCount !== null ? formatNumberFR(m.sessionsCount) : '—'}
-                      </td>
-                      <td className="py-2 text-right text-[#003B82] font-semibold">
-                        {m.realisationsInternes !== null
-                          ? formatNumberFR(m.realisationsInternes)
-                          : '—'}
-                      </td>
-                      <td
-                        className={`py-2 text-right font-medium ${
-                          m.absentCount === null
-                            ? 'text-slate-400'
-                            : m.absentCount > 0
-                              ? 'text-slate-900'
-                              : 'text-slate-500'
-                        }`}
+          <div className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="bg-[#F4F7FC] text-slate-700 border-b border-slate-200">
+                    <th className="py-3.5 px-4 text-left font-semibold whitespace-nowrap">Période</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Sessions</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Réalisé interne</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Absents</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Taux d’absentéisme</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Durée (h)</th>
+                    <th className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">Part de l’objectif</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                  {monthlyDetail.rows.map((m) => {
+                    const hrs = m.dureeHeures;
+                    const rateColor =
+                      m.absenteeismRate === null
+                        ? 'text-slate-400'
+                        : m.absenteeismRate >= 25
+                          ? 'text-rose-600'
+                          : m.absenteeismRate > 0
+                            ? 'text-amber-600'
+                            : 'text-emerald-600';
+                    return (
+                      <tr
+                        key={m.moisNum}
+                        onClick={() => setParticipantsModalMonth(m.moisNum)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setParticipantsModalMonth(m.moisNum);
+                          }
+                        }}
+                        tabIndex={0}
+                        title={`Voir la liste des participants de ${m.mois} ${year}`}
+                        className="group cursor-pointer odd:bg-white even:bg-slate-50/45 hover:bg-[#EBF2FC]/70 focus-visible:outline-2 focus-visible:outline-[#003B82] transition-colors"
                       >
-                        {m.absentCount !== null ? formatNumberFR(m.absentCount) : '—'}
-                      </td>
-                      <td className={`py-2 text-right font-semibold ${rateColor}`}>
-                        {m.absenteeismRate !== null
-                          ? `${formatNumberFR(m.absenteeismRate, 1)} %`
-                          : '—'}
-                      </td>
-                      <td className="py-2 text-right text-[#B47B00] font-medium">
-                        {hrs !== null
-                          ? `${formatNumberFR(hrs, Number.isInteger(hrs) ? 0 : 1)} h`
-                          : '—'}
-                      </td>
-                      <td className="py-2 text-right text-slate-600">
-                        {m.partPct !== null ? `${formatNumberFR(m.partPct, 1)} %` : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr
-                  onClick={() => setParticipantsModalMonth('ALL')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setParticipantsModalMonth('ALL');
-                    }
-                  }}
-                  tabIndex={0}
-                  title={`Voir toute la liste des participants (${year})`}
-                  className="group cursor-pointer bg-[#F4F7FC] hover:bg-[#E4ECF9] border-t border-slate-300 font-mono tabular-nums font-semibold transition-colors"
-                >
-                  <td className="py-2.5 text-left font-sans text-[#0B1F3A]">
-                    <span className="inline-flex items-center gap-1.5 group-hover:text-[#003B82] transition-colors">
-                      <span>Total {year}</span>
-                      <Users className="w-3 h-3 text-[#003B82]" />
-                    </span>
-                  </td>
-                  <td className="py-2.5 text-right text-[#0B1F3A]">
-                    {formatNumberFR(monthlyDetail.totals.sessionsCount)}
-                  </td>
-                  <td className="py-2.5 text-right text-[#003B82]">
-                    {formatNumberFR(monthlyDetail.totals.realisationsInternes)}
-                  </td>
-                  <td className="py-2.5 text-right text-slate-900">
-                    {formatNumberFR(monthlyDetail.totals.absentCount)}
-                  </td>
-                  <td
-                    className={`py-2.5 text-right ${
-                      monthlyDetail.totals.absenteeismRate >= 25
-                        ? 'text-rose-600'
-                        : monthlyDetail.totals.absenteeismRate > 0
-                          ? 'text-amber-600'
-                          : 'text-emerald-600'
-                    }`}
+                        <td className="py-3 px-4 text-left font-sans font-semibold text-slate-800 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-2 group-hover:text-[#003B82] transition-colors">
+                            <span>{m.mois}</span>
+                            {m.sessionsCount !== null && m.sessionsCount > 0 && (
+                              <Users className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#003B82] transition-colors" />
+                            )}
+                            <ChevronRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 text-[#003B82] transition-all" />
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right text-[#0B1F3A] font-semibold whitespace-nowrap">
+                          {m.sessionsCount !== null ? formatNumberFR(m.sessionsCount) : '—'}
+                        </td>
+                        <td className="py-3 px-4 text-right text-[#003B82] font-bold whitespace-nowrap">
+                          {m.realisationsInternes !== null
+                            ? formatNumberFR(m.realisationsInternes)
+                            : '—'}
+                        </td>
+                        <td
+                          className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${
+                            m.absentCount === null
+                              ? 'text-slate-400'
+                              : m.absentCount > 0
+                                ? 'text-slate-900'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {m.absentCount !== null ? formatNumberFR(m.absentCount) : '—'}
+                        </td>
+                        <td className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${rateColor}`}>
+                          {m.absenteeismRate !== null
+                            ? `${formatNumberFR(m.absenteeismRate, 1)} %`
+                            : '—'}
+                        </td>
+                        <td className="py-3 px-4 text-right text-[#B47B00] font-semibold whitespace-nowrap">
+                          {hrs !== null
+                            ? `${formatNumberFR(hrs, Number.isInteger(hrs) ? 0 : 1)} h`
+                            : '—'}
+                        </td>
+                        <td className="py-3 px-4 text-right text-slate-700 font-medium whitespace-nowrap">
+                          {m.partPct !== null ? `${formatNumberFR(m.partPct, 1)} %` : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr
+                    onClick={() => setParticipantsModalMonth('ALL')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setParticipantsModalMonth('ALL');
+                      }
+                    }}
+                    tabIndex={0}
+                    title={`Voir toute la liste des participants (${year})`}
+                    className="group cursor-pointer bg-[#F4F7FC] hover:bg-[#E4ECF9] border-t-2 border-slate-300 font-mono tabular-nums font-bold text-sm transition-colors"
                   >
-                    {formatNumberFR(monthlyDetail.totals.absenteeismRate, 1)} %
-                  </td>
-                  <td className="py-2.5 text-right text-[#B47B00]">
-                    {formatNumberFR(
-                      monthlyDetail.totals.dureeHeures,
-                      Number.isInteger(monthlyDetail.totals.dureeHeures) ? 0 : 1,
-                    )}{' '}
-                    h
-                  </td>
-                  <td className="py-2.5 text-right text-[#0B1F3A]">
-                    {formatNumberFR(monthlyDetail.totals.partPct, 1)} %
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                    <td className="py-3.5 px-4 text-left font-sans text-[#0B1F3A] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2 group-hover:text-[#003B82] transition-colors">
+                        <span>Total {year}</span>
+                        <Users className="w-3.5 h-3.5 text-[#003B82]" />
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right text-[#0B1F3A] whitespace-nowrap">
+                      {formatNumberFR(monthlyDetail.totals.sessionsCount)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right text-[#003B82] whitespace-nowrap">
+                      {formatNumberFR(monthlyDetail.totals.realisationsInternes)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right text-slate-900 whitespace-nowrap">
+                      {formatNumberFR(monthlyDetail.totals.absentCount)}
+                    </td>
+                    <td
+                      className={`py-3.5 px-4 text-right whitespace-nowrap ${
+                        monthlyDetail.totals.absenteeismRate >= 25
+                          ? 'text-rose-600'
+                          : monthlyDetail.totals.absenteeismRate > 0
+                            ? 'text-amber-600'
+                            : 'text-emerald-600'
+                      }`}
+                    >
+                      {formatNumberFR(monthlyDetail.totals.absenteeismRate, 1)} %
+                    </td>
+                    <td className="py-3.5 px-4 text-right text-[#B47B00] whitespace-nowrap">
+                      {formatNumberFR(
+                        monthlyDetail.totals.dureeHeures,
+                        Number.isInteger(monthlyDetail.totals.dureeHeures) ? 0 : 1,
+                      )}{' '}
+                      h
+                    </td>
+                    <td className="py-3.5 px-4 text-right text-[#0B1F3A] whitespace-nowrap">
+                      {formatNumberFR(monthlyDetail.totals.partPct, 1)} %
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -714,6 +730,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </table>
         </div>
       </section>
+
+      {/* Recommandations & Plan d'action HSE (Pilote & Échéance) */}
+      <ActionPlanSection
+        year={year}
+        items={actionPlanItems}
+        modules={modules}
+        onAddItem={onAddActionItem}
+        onUpdateItem={onUpdateActionItem}
+        onDeleteItem={onDeleteActionItem}
+      />
 
       {/* Historique des ajouts table */}
       <section className="bg-white border border-slate-200 rounded-lg p-6">

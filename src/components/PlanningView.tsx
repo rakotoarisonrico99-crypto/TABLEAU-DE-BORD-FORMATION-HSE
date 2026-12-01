@@ -9,6 +9,7 @@ import {
   Clock,
   FileSpreadsheet,
   Info,
+  Lock,
   MapPin,
   Pencil,
   Plus,
@@ -666,9 +667,6 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
 
   const handleClearPlanningRows = () => {
     onClearPlanning();
-    setDeleteNotice(
-      'Le planning a été vidé uniquement. L’Historique des ajouts et les indicateurs du tableau de bord restent inchangés.',
-    );
   };
 
   return (
@@ -2240,16 +2238,20 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
             <button
               type="button"
               onClick={handleClearPlanningRows}
-              className="text-xs font-medium text-slate-600 hover:text-rose-700 transition-colors"
+              title="Vider le planning (code de sécurité requis)"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-rose-700 transition-colors"
             >
+              <Lock className="w-3 h-3" />
               Vider le planning
             </button>
           )}
           <button
             type="button"
             onClick={onResetPlanning}
+            title="Restaurer le planning type (code de sécurité requis)"
             className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-900 transition-colors"
           >
+            <Lock className="w-3 h-3" />
             <RotateCcw className="w-3 h-3" />
             Restaurer planning type
           </button>

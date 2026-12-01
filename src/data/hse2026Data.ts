@@ -27,13 +27,12 @@ export type PerformanceStatus = 'exceeded' | 'on_track' | 'moderate' | 'critical
 
 export type RealisationType = 'interne' | 'axu';
 
-export type ReportStatus = 'deja_fait' | 'en_cours' | 'en_attente' | 'cloture';
+export type ReportStatus = 'deja_fait' | 'en_cours' | 'en_attente';
 
 export const REPORT_STATUS_ORDER: ReportStatus[] = [
   'deja_fait',
   'en_cours',
   'en_attente',
-  'cloture',
 ];
 
 export const REPORT_STATUS_META: Record<
@@ -52,17 +51,13 @@ export const REPORT_STATUS_META: Record<
     label: 'En attente',
     selectClass: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100/70',
   },
-  cloture: {
-    label: 'Clôturé',
-    selectClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100/70',
-  },
 };
 
 export function getEntryReportStatus(
   entry: Pick<ParticipantEntry, 'reportStatus'>,
 ): ReportStatus {
   const s = entry.reportStatus;
-  if (s === 'deja_fait' || s === 'en_cours' || s === 'en_attente' || s === 'cloture') {
+  if (s === 'deja_fait' || s === 'en_cours' || s === 'en_attente') {
     return s;
   }
   return 'en_attente';
@@ -73,6 +68,8 @@ export interface ParticipantDetailItem {
   nomPrenoms: string;
   fonction: string;
   statut: 'Présent' | 'Absent';
+  presenceJour1?: string;
+  presenceJour2?: string;
 }
 
 export interface ParticipantEntry {
@@ -93,6 +90,7 @@ export interface ParticipantEntry {
   note?: string;
   remarqueExcel?: string;
   participantDetails?: ParticipantDetailItem[];
+  sourceReportId?: string;
   createdAt: string;
 }
 

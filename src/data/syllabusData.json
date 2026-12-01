@@ -1,0 +1,940 @@
+[
+  {
+    "Formation": "Préparation à l'habilitation électrique H0B0",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; Techniciens Énergie Refueling ; ROEMIC et ROTR",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "À l'issue de la formation, chaque participant saura identifier les dangers du courant électrique, appliquer les règles de prévention de la norme NF C 18-510 et respecter les limites de l'habilitation B0/H0 afin de travailler en sécurité à proximité d'installations électriques.",
+    "Effectif maximal": "15",
+    "Durée": "1 jour (8 heures)",
+    "Recyclage": "Tous les 3 ans",
+    "Validité de l'attestation": "3 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "30",
+    "Seuil de réussite": "> 22,5/30 (75 %)",
+    "Évaluation / attestation": "Note max : 30 points — Évaluations théoriques et pratiques. Acquis : initiale > 22,5 pts (> 75 %, recopiée en finale) ou initiale 15–22,5 pts avec finale > 22,5 pts → Certificat délivré ; Refaire la formation : initiale < 15 pts (< 50 %), ou initiale et finale entre 15 et 22,5 pts (50 % – 75 %), ou finale < 15 pts. Attestation valable 3 ans.",
+    "Programme théorique": "Pourquoi l'habilitation électrique ? ; La norme NF C 18-510/A1 ; Processus menant à l'accident du travail ; Processus menant à la maladie professionnelle ; Les principes généraux de prévention des risques ; Qu'est-ce que le courant électrique ? ; La loi d'Ohm ; La loi de Joule et ses dangers ; La résistance du corps humain ; Les organes fragiles ; Les facteurs aggravants du choc électrique ; La chaîne de distribution électrique ; Le schéma TT : neutre et masse à la terre ; Les types de contact ; Le court-circuit ; Domaines de tension ; Habilitation électrique B0/H0 ; Distances limites et zones ; Rôles des techniciens habilités B0/H0.",
+    "Programme pratique": "Aucune partie pratique distincte n'est détaillée dans le programme fourni.",
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Pourquoi l'habilitation électrique ?",
+        "points": []
+      },
+      {
+        "titre": "La norme NF C 18-510/A1",
+        "points": []
+      },
+      {
+        "titre": "Processus menant à l'accident du travail",
+        "points": []
+      },
+      {
+        "titre": "Processus menant à la maladie professionnelle",
+        "points": []
+      },
+      {
+        "titre": "Les principes généraux de prévention des risques",
+        "points": []
+      },
+      {
+        "titre": "Qu'est-ce que le courant électrique ?",
+        "points": []
+      },
+      {
+        "titre": "La loi d'Ohm",
+        "points": []
+      },
+      {
+        "titre": "La loi de Joule et ses dangers",
+        "points": []
+      },
+      {
+        "titre": "La résistance du corps humain",
+        "points": []
+      },
+      {
+        "titre": "Les organes fragiles",
+        "points": []
+      },
+      {
+        "titre": "Les facteurs aggravants du choc électrique",
+        "points": []
+      },
+      {
+        "titre": "La chaîne de distribution électrique",
+        "points": []
+      },
+      {
+        "titre": "Le schéma TT : neutre et masse à la terre",
+        "points": []
+      },
+      {
+        "titre": "Les types de contact",
+        "points": []
+      },
+      {
+        "titre": "Le court-circuit",
+        "points": []
+      },
+      {
+        "titre": "Domaines de tension",
+        "points": []
+      },
+      {
+        "titre": "Habilitation électrique B0/H0",
+        "points": []
+      },
+      {
+        "titre": "Distances limites et zones",
+        "points": []
+      },
+      {
+        "titre": "Rôles des techniciens habilités B0/H0",
+        "points": []
+      }
+    ]
+  },
+  {
+    "Formation": "Travail en hauteur et protection contre les chutes",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; Techniciens Énergie Refueling ; Contractants travaillant en hauteur ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Certificat médical d'aptitude à jour ; Équipements de protection individuelle (EPI) obligatoires : casque de sécurité, chaussures de sécurité, gilet de haute visibilité (jaune), harnais de sécurité complet avec double longe équipée d'un absorbeur d'énergie, longe de positionnement.",
+    "Objectifs": "Cette formation a pour objectif principal de prévenir les risques de chute et les accidents liés aux travaux en hauteur. Elle vise à développer les compétences des participants afin de les rendre autonomes et opérationnels dans l'exécution de leurs missions, grâce à la maîtrise des exigences réglementaires, des techniques d'accès et de progression sur cordes, ainsi que de l'utilisation appropriée des équipements de protection individuelle (EPI).",
+    "Effectif maximal": "12",
+    "Durée": "2 jours (14 heures minimum)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "30",
+    "Seuil de réussite": "> 22,5/30 (75 %)",
+    "Évaluation / attestation": "Note max : 30 points — Évaluations théoriques et pratiques. Acquis : initiale > 22,5 pts (> 75 %, recopiée en finale) ou initiale 15–22,5 pts avec finale > 22,5 pts → Certificat délivré ; Refaire la formation : initiale < 15 pts (< 50 %), ou initiale et finale entre 15 et 22,5 pts (50 % – 75 %), ou finale < 15 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (rappel stratégique de la politique HSSES, introduction aux 8 Normes de performance de la SFI) ; Introduction aux travaux en hauteur ; Définitions des travaux en hauteur ; La chute libre (force de choc générée par la chute libre) ; Réglementation des travaux en hauteur (composantes du plan de protection contre les chutes, risques liés aux travaux en hauteur, mesures de contrôle) ; Techniques de travaux en hauteur (interventions sur pylônes/mâts, interventions sur toitures, techniques d'accès et de travail sur façades) ; Gestion des équipements de protection contre les chutes (identification des équipements, limites d'utilisation CMU, certification et normes, inspection et contrôle) ; Importance du contrôle croisé avant tout travail en hauteur ; Gestion du facteur de chute ; Distance de dégagement et effet pendulaire ; Nœuds indispensables en prévention des chutes (nœud de huit double, nœud de papillon alpin, nœud boucle double en huit) ; Ligne de vie temporaire – norme EN 795:2012 (ligne de vie verticale et ligne de vie horizontale : installation et utilisation).",
+    "Programme pratique": "Préparation et vérification (inspection visuelle des équipements, s'équiper du harnais et de ses accessoires étape par étape, vérification croisée en binôme) ; Réalisation des divers nœuds (huit double, papillon alpin, boucle double en huit) ; Équipements de protection contre les chutes (utilisation correcte d'un mousqueton, d'un descendeur, d'un bloqueur, d'une sangle à cliquet de sauvetage, d'un ascendeur, d'un anneau cousu – sangle d'ancrage) ; Ligne de vie temporaire (installation d'une ligne de vie verticale et horizontale) ; Simulation (s'équiper du harnais avec les accessoires nécessaires, se déplacer à l'aide d'une double longe avec absorbeur, utiliser la longe de maintien au travail, se déplacer verticalement à l'aide d'une corde en montée et descente).",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Préparation et vérification",
+        "points": [
+          "Inspection visuelle des équipements.",
+          "S'équiper du harnais et de ses accessoires (étape par étape).",
+          "Vérification croisée (binôme)."
+        ]
+      },
+      {
+        "titre": "Réalisation des divers nœuds",
+        "points": [
+          "Huit double.",
+          "Papillon alpin.",
+          "Boucle double en huit."
+        ]
+      },
+      {
+        "titre": "Équipements de protection contre les chutes",
+        "points": [
+          "Utilisation correcte d'un mousqueton.",
+          "Utilisation correcte d'un descendeur.",
+          "Utilisation correcte d'un bloqueur.",
+          "Utilisation correcte d'une sangle à cliquet de sauvetage.",
+          "Utilisation correcte d'un ascendeur.",
+          "Utilisation correcte d'un anneau cousu – sangle d'ancrage."
+        ]
+      },
+      {
+        "titre": "Ligne de vie temporaire",
+        "points": [
+          "Installation d'une ligne de vie verticale.",
+          "Installation d'une ligne de vie horizontale."
+        ]
+      },
+      {
+        "titre": "Simulation",
+        "points": [
+          "S'équiper du harnais, avec les accessoires nécessaires.",
+          "Se déplacer à l'aide d'une double longe avec absorbeur.",
+          "Utiliser la longe de maintien au travail.",
+          "Se déplacer verticalement à l'aide d'une corde (montée et descente)."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Rappel stratégique de la politique HSSES",
+          "Introduction aux 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Introduction aux travaux en hauteur",
+        "points": []
+      },
+      {
+        "titre": "Définitions des travaux en hauteur",
+        "points": []
+      },
+      {
+        "titre": "La chute libre",
+        "points": [
+          "Force de choc générée par la chute libre"
+        ]
+      },
+      {
+        "titre": "Réglementation des travaux en hauteur",
+        "points": [
+          "Composantes du plan de protection contre les chutes",
+          "Risques liés aux travaux en hauteur",
+          "Mesures de contrôle"
+        ]
+      },
+      {
+        "titre": "Techniques de travaux en hauteur",
+        "points": [
+          "Interventions sur pylônes/mâts",
+          "Interventions sur toitures",
+          "Techniques d'accès et de travail sur façades"
+        ]
+      },
+      {
+        "titre": "Gestion des équipements de protection contre les chutes",
+        "points": [
+          "Identification des équipements de protection contre les chutes",
+          "Limites d'utilisation : CMU",
+          "Certification et normes",
+          "Inspection et contrôle"
+        ]
+      },
+      {
+        "titre": "Importance du contrôle croisé avant tout travail en hauteur",
+        "points": []
+      },
+      {
+        "titre": "Gestion du facteur de chute",
+        "points": []
+      },
+      {
+        "titre": "Distance de dégagement et effet pendulaire",
+        "points": []
+      },
+      {
+        "titre": "Nœuds indispensables en prévention des chutes",
+        "points": [
+          "Nœud de huit double",
+          "Nœud de papillon alpin",
+          "Nœud boucle double en huit"
+        ]
+      },
+      {
+        "titre": "Ligne de vie temporaire (norme EN 795:2012)",
+        "points": [
+          "Ligne de vie verticale – installation et utilisation",
+          "Ligne de vie horizontale – installation et utilisation"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Équipier de première intervention",
+    "Public cible": "Auditeurs et contrôleurs ; Techniciens polyvalents ; ROEMIC et ROTR ; Techniciens clients (prestataires) ; Techniciens IT et Énergie Refueling ; Techniciens experts ; SAM et CDZ ; RYS et CYS ; Team Leaders ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "À l'issue de cette formation, le collaborateur maîtrisera les fondamentaux théoriques du feu (triangle, classes, dangers et propagation) ainsi que les moyens d'extinction associés. Il sera également capable d'identifier et d'utiliser les extincteurs adaptés à chaque classe de feu, de localiser l'ensemble des dispositifs SSI de son établissement et de mener une intervention rapide, efficace et sécurisée, dans le respect des consignes et procédures internes de YAS.",
+    "Effectif maximal": "20",
+    "Durée": "1 jour (8 heures)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "40",
+    "Seuil de réussite": "> 30/40 (75 %)",
+    "Évaluation / attestation": "Note max : 40 points — Évaluations théoriques et pratiques. Acquis : initiale > 30 pts (> 75 %, recopiée en finale) ou initiale 20–30 pts avec finale > 30 pts → Certificat délivré ; Refaire la formation : initiale < 20 pts (< 50 %), ou initiale et finale entre 20 et 30 pts (50 % – 75 %), ou finale < 20 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (rappel stratégique de la politique HSSES, introduction aux 8 Normes de performance de la SFI) ; Introduction au rôle d'équipier de première intervention (EPI) ; Le triangle du feu ; Les classes de feu (norme européenne EN 2) ; Les causes fréquentes de départ de feu ; Les phénomènes d'apparition du feu ; La fumée et ses dangers ; La propagation du feu ; Les moyens d'extinction portatifs : les extincteurs (extincteur à pression permanente, extincteur à pression auxiliaire, types d'extincteurs par agent) ; Les robinets d'incendie armés (RIA) ; Les colonnes sèches et humides ; Introduction au système de sécurité incendie (SSI) : système de détection incendie (SDI — détecteur automatique d'incendie DAI, déclencheurs manuels DM, équipement de contrôle et de signalisation ECS).",
+    "Programme pratique": "Visite technique du bâtiment : dispositifs techniques (localisation des déclencheurs manuels DM, identification des extincteurs et RIA) ; Simulation pratique sur un feu de classe A (manipulation des extincteurs à pression permanente, manipulation des extincteurs à pression auxiliaire).",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Visite technique du bâtiment : dispositifs techniques",
+        "points": [
+          "Localisation des déclencheurs manuels (DM).",
+          "Identification des extincteurs et RIA."
+        ]
+      },
+      {
+        "titre": "Simulation pratique sur un feu de classe A",
+        "points": [
+          "Manipulation des extincteurs à pression permanente.",
+          "Manipulation des extincteurs à pression auxiliaire."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre et rôle",
+        "points": [
+          "Cadre réglementaire et engagement HSSES de YAS : rappel stratégique de la politique HSSES, introduction aux 8 Normes de performance de la SFI",
+          "Introduction au rôle d'équipier de première intervention (EPI)"
+        ]
+      },
+      {
+        "titre": "Connaissance du feu",
+        "points": [
+          "Le triangle du feu",
+          "Les classes de feu (norme européenne EN 2)",
+          "Les causes fréquentes de départ de feu",
+          "Les phénomènes d'apparition du feu",
+          "La fumée et ses dangers",
+          "La propagation du feu"
+        ]
+      },
+      {
+        "titre": "Moyens d'extinction",
+        "points": [
+          "Les extincteurs portatifs : à pression permanente, à pression auxiliaire, types d'extincteurs par agent",
+          "Les robinets d'incendie armés (RIA)",
+          "Les colonnes sèches et humides"
+        ]
+      },
+      {
+        "titre": "Système de sécurité incendie (SSI)",
+        "points": [
+          "Introduction au système de détection incendie (SDI) : détecteur automatique d'incendie (DAI), déclencheurs manuels (DM), équipement de contrôle et de signalisation (ECS)"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Évacuation incendie",
+    "Public cible": "Auditeurs internes et contrôleurs ; ROEMIC et ROTR ; SAM et CDZ ; RYS et CYS ; Team Leaders ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "Cette formation vise à doter chaque participant des connaissances et compétences nécessaires pour réagir efficacement lors d'une évacuation incendie, conformément aux exigences HSSES de YAS. Elle permet d'assurer la sécurité de tous les occupants par la maîtrise des procédures, des rôles et des consignes d'évacuation.",
+    "Effectif maximal": "20",
+    "Durée": "2 heures",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "40",
+    "Seuil de réussite": "> 30/40 (75 %)",
+    "Évaluation / attestation": "Note max : 40 points — Évaluations théoriques. Acquis : initiale > 30 pts (> 75 %, recopiée en finale) ou initiale 20–30 pts avec finale > 30 pts → Certificat délivré ; Refaire la formation : initiale < 20 pts (< 50 %), ou initiale et finale entre 20 et 30 pts (50 % – 75 %), ou finale < 20 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (rappel stratégique de la politique HSSES, introduction aux 8 Normes de performance de la SFI) ; Introduction aux concepts de base (définition de l'évacuation incendie, objectifs) ; Dispositifs et infrastructures : supports et matériels d'évacuation (plan d'évacuation – affichage et lecture, éclairage de sécurité, issues de secours et dégagements, points de rassemblement, moyens de lutte contre l'incendie, dispositifs de communication) ; Organisation de l'évacuation – rôles et missions (responsable d'évacuation, guide-file, serre-file, équipier de première intervention et agent de sécurité) ; Comportement à adopter ; Consignes générales et conduite à tenir.",
+    "Programme pratique": "Parcours guidé du bâtiment (identification des issues de secours, itinéraire d'évacuation jusqu'aux points de rassemblement, vérification des largeurs d'unité de passage UP) ; Dispositifs techniques (localisation des déclencheurs manuels DM, identification des extincteurs et RIA).",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Parcours guidé du bâtiment",
+        "points": [
+          "Identification des issues de secours.",
+          "Itinéraire d'évacuation jusqu'aux points de rassemblement.",
+          "Vérification des largeurs d'unité de passage (UP)."
+        ]
+      },
+      {
+        "titre": "Dispositifs techniques",
+        "points": [
+          "Localisation des déclencheurs manuels (DM).",
+          "Identification des extincteurs et RIA."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Rappel stratégique de la politique HSSES",
+          "Introduction aux 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Introduction aux concepts de base",
+        "points": [
+          "Définition de l'évacuation incendie",
+          "Objectifs"
+        ]
+      },
+      {
+        "titre": "Dispositifs et infrastructures : supports et matériels d'évacuation",
+        "points": [
+          "Plan d'évacuation – affichage et lecture",
+          "Éclairage de sécurité",
+          "Issues de secours et dégagements",
+          "Points de rassemblement",
+          "Moyens de lutte contre l'incendie",
+          "Dispositifs de communication"
+        ]
+      },
+      {
+        "titre": "Organisation de l'évacuation – rôles et missions",
+        "points": [
+          "Responsable d'évacuation",
+          "Guide-file",
+          "Serre-file",
+          "Équipier de première intervention et agent de sécurité"
+        ]
+      },
+      {
+        "titre": "Comportement à adopter",
+        "points": []
+      },
+      {
+        "titre": "Consignes générales et conduite à tenir",
+        "points": []
+      }
+    ]
+  },
+  {
+    "Formation": "Évaluation des risques",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; ROEMIC et ROTR ; Techniciens IT ; Project Managers DTG ; SAM et CDZ ; RYS et CYS ; Team Leaders ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "Cette formation a pour objectif de rendre les participants capables de maîtriser la méthodologie complète d'évaluation des risques professionnels, de l'identification des dangers à la mise en œuvre du plan d'action.",
+    "Effectif maximal": "15",
+    "Durée": "Demi-journée (4 heures)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "30",
+    "Seuil de réussite": "> 22,5/30 (75 %)",
+    "Évaluation / attestation": "Note max : 30 points — Évaluations théoriques et pratiques. Acquis : initiale > 22,5 pts (> 75 %, recopiée en finale) ou initiale 15–22,5 pts avec finale > 22,5 pts → Certificat délivré ; Refaire la formation : initiale < 15 pts (< 50 %), ou initiale et finale entre 15 et 22,5 pts (50 % – 75 %), ou finale < 15 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (rappel stratégique de la politique HSSES, introduction aux 8 Normes de performance de la SFI) ; Introduction à l'évaluation des risques professionnels (définition de l'évaluation des risques, danger : qu'est-ce qu'un danger ?, risque : qu'est-ce qu'un risque ?) ; Méthodologie pour maîtriser les risques (identification des dangers, analyse des risques, matrice d'évaluation qualitative des risques, les mesures de contrôle : hiérarchie des mesures, mise en œuvre du plan d'action, contrôle et révision régulière).",
+    "Programme pratique": "Atelier participatif – analyse à partir de photos : identification des dangers ; analyse des risques et cotation ; détermination des mesures de contrôle ; élaboration du plan d'action.",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Atelier participatif – analyse à partir de photos",
+        "points": [
+          "Identification des dangers.",
+          "Analyse des risques et cotation.",
+          "Détermination des mesures de contrôle.",
+          "Élaboration du plan d'action."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Rappel stratégique de la politique HSSES",
+          "Introduction aux 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Introduction à l'évaluation des risques professionnels",
+        "points": [
+          "Définition de l'évaluation des risques",
+          "Danger : qu'est-ce qu'un danger ?",
+          "Risque : qu'est-ce qu'un risque ?"
+        ]
+      },
+      {
+        "titre": "Méthodologie pour maîtriser les risques",
+        "points": [
+          "Identification des dangers",
+          "Analyse des risques",
+          "Matrice d'évaluation qualitative des risques",
+          "Les mesures de contrôle : hiérarchie des mesures",
+          "Mise en œuvre du plan d'action",
+          "Contrôle et révision régulière"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Gestes et postures au travail",
+    "Public cible": "Auditeurs et contrôleurs ; SAM et CDZ ; RYS et CYS ; Team Leaders ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "À l'issue de la formation, chaque participant saura analyser les risques posturaux d'une situation de travail, corriger sa posture et ses gestes, proposer des améliorations simples à son poste et reconnaître les premiers signes de TMS pour les signaler.",
+    "Effectif maximal": "20",
+    "Durée": "2 heures",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "10",
+    "Seuil de réussite": "> 7/10 (75 %)",
+    "Évaluation / attestation": "Note max : 10 points — Évaluations théoriques. Acquis : initiale > 7 pts (> 75 %, recopiée en finale) ou initiale 5–7 pts avec finale > 7 pts → Certificat délivré ; Refaire la formation : initiale < 5 pts (< 50 %), ou initiale et finale entre 5 et 7 pts (50 % – 75 %), ou finale < 5 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Les enjeux des gestes et postures au travail ; Troubles Musculo-Squelettiques (TMS) ; Gestes et postures (ramasser un objet lourd au sol ou amortir une chute, ramasser un objet léger au sol, se lever d'un siège, la posture assise au bureau).",
+    "Programme pratique": "L'ajustement du poste ; Les étirements de pause (rotation des épaules, extension des poignets, inclinaison latérale du cou, extension du dos sur chaise, flexion des chevilles).",
+    "sessionPratiqueModules": [
+      {
+        "titre": "L'ajustement du poste",
+        "points": [
+          "Réglage ergonomique du siège, de l'écran et du plan de travail au poste."
+        ]
+      },
+      {
+        "titre": "Les étirements de pause",
+        "points": [
+          "Rotation des épaules.",
+          "Extension des poignets.",
+          "Inclinaison latérale du cou.",
+          "Extension du dos sur chaise.",
+          "Flexion des chevilles."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Les enjeux des gestes et postures au travail",
+        "points": []
+      },
+      {
+        "titre": "Troubles Musculo-Squelettiques (TMS)",
+        "points": []
+      },
+      {
+        "titre": "Gestes et postures au poste de travail",
+        "points": [
+          "Ramasser un objet lourd au sol ou amortir une chute",
+          "Ramasser un objet léger au sol",
+          "Se lever d'un siège",
+          "La posture assise au bureau"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Inspection et gestion des équipements d'escalade",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; Techniciens experts (pylonistes) ; Techniciens Énergie Refueling ; Contractants travaillant en hauteur ; Équipes HSSES",
+    "Prérequis": "Avoir déjà suivi la formation « Travail en hauteur et protection contre les chutes ».",
+    "Objectifs": "À l'issue de cette formation, chaque participant sera capable de contrôler, entretenir et gérer efficacement son équipement de protection contre les chutes, en réalisant les inspections avant utilisation et en prenant les décisions adaptées pour garantir sa sécurité.",
+    "Effectif maximal": "20",
+    "Durée": "1 jour (8 heures)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "26",
+    "Seuil de réussite": "20/26 (> 75 %)",
+    "Évaluation / attestation": "Note max : 26 points — Évaluations théoriques et pratiques. Acquis : initiale ≥ 20 pts (> 75 %, recopiée en finale) ou initiale 13–19,5 pts avec finale ≥ 20 pts → Certificat délivré ; Refaire la formation : initiale < 13 pts (< 50 %), ou initiale et finale entre 13 et 19,5 pts (50 % – 75 %), ou finale < 13 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (présentation de la politique HSSES de YAS et de ses objectifs stratégiques) ; Interprétation de l'ISO 22846 ; Achat et certification de l'équipement ; Identification et marquage de l'équipement ; Le processus d'identification ; Marquage des cordes ; Les 3 types d'inspection ; Les ennemis de l'équipement ; Durée de conservation ; Nettoyage et désinfection ; Entretien : suivre le guide à la lettre ; Guides d'usure : composants textiles vs composants métalliques ; Inspection par composant : une checklist visuelle ; Critères de rejet catégoriques.",
+    "Programme pratique": "Inspection et remplissage de la fiche d'inspection : Corde ; Harnais ; Longe de position ; Double longe ; Mousquetons ; Descendeur ; Bloqueur ; Poulie ; Sangle de levage / anneaux cousus ; Poignée d'ascension.",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Inspection et remplissage de la fiche d'inspection",
+        "points": [
+          "Corde.",
+          "Harnais.",
+          "Longe de position.",
+          "Double longe.",
+          "Mousquetons.",
+          "Descendeur.",
+          "Bloqueur.",
+          "Poulie.",
+          "Sangle de levage / anneaux cousus.",
+          "Poignée d'ascension."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Présentation de la politique HSSES de YAS et de ses objectifs stratégiques"
+        ]
+      },
+      {
+        "titre": "Interprétation de l'ISO 22846",
+        "points": []
+      },
+      {
+        "titre": "Achat et certification de l'équipement",
+        "points": []
+      },
+      {
+        "titre": "Identification et marquage de l'équipement",
+        "points": [
+          "Le processus d'identification",
+          "Marquage des cordes"
+        ]
+      },
+      {
+        "titre": "Les 3 types d'inspection",
+        "points": []
+      },
+      {
+        "titre": "Les ennemis de l'équipement",
+        "points": []
+      },
+      {
+        "titre": "Durée de conservation, nettoyage et désinfection",
+        "points": []
+      },
+      {
+        "titre": "Entretien : suivre le guide à la lettre",
+        "points": []
+      },
+      {
+        "titre": "Guides d'usure : composants textiles vs composants métalliques",
+        "points": []
+      },
+      {
+        "titre": "Inspection par composant : une checklist visuelle",
+        "points": []
+      },
+      {
+        "titre": "Critères de rejet catégoriques",
+        "points": []
+      }
+    ]
+  },
+  {
+    "Formation": "Mécanisme et gestion des griefs et doléances",
+    "Public cible": "Responsables Yas Store ; Commerciaux Yas Store ; Équipe HSSES",
+    "Prérequis": "Aucun prérequis technique spécifique n'est exigé pour cette formation.",
+    "Objectifs": "Cette formation a pour objectif de familiariser chaque participant avec les mécanismes de réception et de traitement des griefs, tout en transmettant les valeurs d'équité et de responsabilité portées par YAS.",
+    "Effectif maximal": "20",
+    "Durée": "1 heure",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "20",
+    "Seuil de réussite": "> 15/20 (75 %)",
+    "Évaluation / attestation": "Note max : 20 points — Évaluations théoriques. Acquis : initiale > 15 pts (> 75 %, recopiée en finale) ou initiale 10–15 pts avec finale > 15 pts → Certificat délivré ; Refaire la formation : initiale < 10 pts (< 50 %), ou initiale et finale entre 10 et 15 pts (50 % – 75 %), ou finale < 10 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (rappel stratégique de la politique HSSES et introduction aux 8 Normes de performance de la SFI) ; Griefs et doléances (définition et distinction, qui peut émettre un grief ou une doléance ?, mécanisme et gestion, les 5 grands principes) ; Catégorisation et recevabilité (catégorisation des réclamations, critères de recevabilité et d'irrecevabilité).",
+    "Programme pratique": "Non indiqué dans le syllabus.",
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Rappel stratégique de la politique HSSES",
+          "Introduction aux 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Griefs et doléances",
+        "points": [
+          "Définition et distinction",
+          "Qui peut émettre un grief ou une doléance ?",
+          "Mécanisme et gestion",
+          "Les 5 grands principes"
+        ]
+      },
+      {
+        "titre": "Catégorisation et recevabilité",
+        "points": [
+          "Catégorisation des réclamations",
+          "Critères de recevabilité et d'irrecevabilité"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Opération et levage avec cordage",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; Techniciens Énergie Refueling ; Contractants travaillant en hauteur ; Équipes HSSES (notamment les inspecteurs)",
+    "Prérequis": "Certificat médical d'aptitude à jour ; Avoir déjà suivi la formation « Travail en hauteur et protection contre les chutes » ; Équipements de protection individuelle (EPI) obligatoires : casque de sécurité, chaussures de sécurité, gilet de haute visibilité (jaune), harnais de sécurité complet avec double longe équipée d'un absorbeur d'énergie, longe de positionnement.",
+    "Objectifs": "Cette formation vise à qualifier les techniciens pour réaliser, en toute sécurité, des opérations de levage avec cordage de charges de moins de 250 kg, en utilisant des techniques d'avantage mécanique.",
+    "Effectif maximal": "12",
+    "Durée": "2 jours (14 heures minimum)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "40",
+    "Seuil de réussite": "> 30/40 (75 %)",
+    "Évaluation / attestation": "Note max : 40 points — Évaluations théoriques et pratiques. Acquis : initiale > 30 pts (> 75 %, recopiée en finale) ou initiale 20–30 pts avec finale > 30 pts → Certificat délivré ; Refaire la formation : initiale < 20 pts (< 50 %), ou initiale et finale entre 20 et 30 pts (50 % – 75 %), ou finale < 20 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et engagement HSSES de YAS (introduction aux 8 Normes de performance de la SFI) ; Introduction aux opérations de levage (définition : opération de levage, risque et risques liés aux levages de matériel) ; Équipements de levage (identification des équipements, charges maximales d'utilisation CMU, certification et normes EN, inspection des équipements) ; Nœuds essentiels au levage (nœud de huit double, nœud boucle double en huit, nœud de neuf) ; Systèmes à avantage mécanique : système simple (1:1) – Top control, système simple (1:1) – Bottom control, système simple (2:1) – Top control / Bottom control, système complexe (3:1) – Top control, système complexe (3:1) – Bottom control, système complexe (2:1 combiné avec 3:1) – Bottom control ; Points d'ancrage (calcul de la charge supportée par les points d'ancrage, calcul de la charge supportée par chaque équipement, charge engendrée par la ligne de guidage) ; Communication (code de signaux manuels standardisés pour le guidage).",
+    "Programme pratique": "Effectuer l'inspection pré-utilisation du matériel de protection ; Sélection de points d'ancrage sûrs ; Réalisation et utilisation de divers nœuds (nœud de huit double, nœud boucle double en huit, nœud de neuf) ; Équipements (utilisation correcte d'une poulie / poulie bloqueur, utilisation correcte d'une sangle de levage, rangement de la corde) ; Installation d'un système de levage à démultiplication : système simple (1:1) Top/Bottom control, système simple (2:1), système complexe (3:1) Top/Bottom control, système complexe (2:1 combiné avec 3:1) Bottom control.",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Inspection et ancrages",
+        "points": [
+          "Effectuer l'inspection pré-utilisation du matériel de protection.",
+          "Sélection de points d'ancrage sûrs."
+        ]
+      },
+      {
+        "titre": "Réalisation et utilisation de divers nœuds",
+        "points": [
+          "Nœud de huit double.",
+          "Nœud boucle double en huit.",
+          "Nœud de neuf."
+        ]
+      },
+      {
+        "titre": "Équipements",
+        "points": [
+          "Utilisation correcte d'une poulie / poulie bloqueur.",
+          "Utilisation correcte d'une sangle de levage.",
+          "Rangement de la corde."
+        ]
+      },
+      {
+        "titre": "Installation d'un système de levage à démultiplication",
+        "points": [
+          "Système simple (1:1) – Top control et Bottom control.",
+          "Système simple (2:1) – Top control / Bottom control.",
+          "Système complexe (3:1) – Top control et Bottom control.",
+          "Système complexe (2:1 combiné avec 3:1) – Bottom control."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et engagement HSSES de YAS",
+        "points": [
+          "Introduction aux 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Introduction aux opérations de levage",
+        "points": [
+          "Définition : opération de levage",
+          "Risques liés aux levages de matériel"
+        ]
+      },
+      {
+        "titre": "Équipements de levage",
+        "points": [
+          "Identification des équipements",
+          "Charges maximales d'utilisation (CMU)",
+          "Certification et normes EN",
+          "Inspection des équipements"
+        ]
+      },
+      {
+        "titre": "Nœuds essentiels au levage",
+        "points": [
+          "Nœud de huit double",
+          "Nœud boucle double en huit",
+          "Nœud de neuf"
+        ]
+      },
+      {
+        "titre": "Systèmes à avantage mécanique",
+        "points": [
+          "Système simple (1:1) – Top control",
+          "Système simple (1:1) – Bottom control",
+          "Système simple (2:1) – Top control / Bottom control",
+          "Système complexe (3:1) – Top control",
+          "Système complexe (3:1) – Bottom control",
+          "Système complexe (2:1 combiné avec 3:1) – Bottom control"
+        ]
+      },
+      {
+        "titre": "Points d'ancrage",
+        "points": [
+          "Calcul de la charge supportée par les points d'ancrage",
+          "Calcul de la charge supportée par chaque équipement",
+          "Charge engendrée par la ligne de guidage"
+        ]
+      },
+      {
+        "titre": "Communication",
+        "points": [
+          "Code de signaux manuels standardisés pour le guidage"
+        ]
+      }
+    ]
+  },
+  {
+    "Formation": "Opération et sauvetage en hauteur",
+    "Public cible": "Techniciens polyvalents ; Techniciens d'intervention client ; Techniciens experts (pylonistes) ; Techniciens Énergie Refueling ; Contractants travaillant en hauteur ; Équipes HSSES",
+    "Prérequis": "Certificat médical d'aptitude à jour ; Avoir déjà suivi la formation « Travail en hauteur et protection contre les chutes » ; Équipements de protection individuelle (EPI) obligatoires : casque de sécurité, chaussures de sécurité, gilet de haute visibilité (jaune), harnais de sécurité complet avec double longe équipée d'un absorbeur d'énergie, longe de positionnement.",
+    "Objectifs": "Cette formation vise à doter les participants des compétences nécessaires pour intervenir efficacement en situation d'urgence en hauteur, maîtriser les équipements de secours, réaliser l'évacuation d'une victime et respecter le délai de 20 minutes maximum.",
+    "Effectif maximal": "12",
+    "Durée": "2 jours (14 heures minimum)",
+    "Recyclage": "Tous les 2 ans",
+    "Validité de l'attestation": "2 ans",
+    "Évaluations": "Théoriques et pratiques",
+    "Formateur": "RAKOTOARISON Rico",
+    "Note max": "30",
+    "Seuil de réussite": "> 22,5/30 (75 %)",
+    "Évaluation / attestation": "Note max : 30 points — Évaluations théoriques et pratiques. Acquis : initiale > 22,5 pts (> 75 %, recopiée en finale) ou initiale 15–22,5 pts avec finale > 22,5 pts → Certificat délivré ; Refaire la formation : initiale < 15 pts (< 50 %), ou initiale et finale entre 15 et 22,5 pts (50 % – 75 %), ou finale < 15 pts. Attestation valable 2 ans.",
+    "Programme théorique": "Cadre réglementaire et normatif du sauvetage en hauteur (les 8 Normes de performance de la SFI) ; Introduction au sauvetage en hauteur (définition et objectifs, différence entre auto-sauvetage et sauvetage assisté, rôle et responsabilités du sauveteur) ; Le syndrome du harnais – traumatisme de suspension (définition et mécanisme physiologique, symptômes et phases d'évolution, facteurs aggravants, prévention) ; Principes fondamentaux du sauvetage (règle d'or, évaluation préalable des risques résiduels, hiérarchie des priorités d'intervention) ; Plan de sauvetage (composantes obligatoires du plan de sauvetage, coordonnées des responsables d'urgence) ; Gestion de la ligne de guidage (définition et rôle de la ligne de guidage, angle de guidage et forces sur les points d'ancrage) ; Le kit de sauvetage Rescue Kit / Gravity (identification des équipements, caractéristiques techniques CMU, normes et certification de chaque équipement, préparation / assemblage) ; Procédure de sauvetage interne en cas d'accident (étapes à suivre en cas d'accident en hauteur, procédures de premiers secours et de transport vers l'hôpital, itinéraires d'accès et sorties de secours, coordonnées des services d'urgence locaux) ; Temps de réalisation du sauvetage ; Facteurs influençant la durée ; Nœuds indispensables en sauvetage en hauteur (nœud de huit double en connexion principale, nœud de papillon alpin).",
+    "Programme pratique": "Préparation et vérification – rappel (inspection visuelle des équipements, s'équiper du harnais et de ses accessoires étape par étape, vérification croisée en binôme) ; Réalisation des divers nœuds (huit double, papillon alpin) ; Équipements de sauvetage (utilisation correcte d'un mousqueton, d'un descendeur, d'une sangle à cliquet de sauvetage, d'un ascendeur, d'un anneau cousu – sangle d'ancrage) ; Kit de sauvetage (préparation et installation complète d'un kit sur un site simulé) ; Simulation chronométrée de sauvetage par binôme sur site (s'équiper en moins de 2 min, installer le tendeur de la ligne de guidage, réaliser l'approche de la victime, poser la sangle anti-compression fémorale, installer le kit de sauvetage, descendre la victime en maîtrise avec descendeur jusqu'au sol, assurer la réception et la prise en charge de la victime au sol) ; Débriefing individuel et collectif post-simulation (retour collectif sur les difficultés rencontrées, axes d'amélioration, points forts).",
+    "sessionPratiqueModules": [
+      {
+        "titre": "Préparation et vérification (rappel)",
+        "points": [
+          "Inspection visuelle des équipements.",
+          "S'équiper du harnais et de ses accessoires (étape par étape).",
+          "Vérification croisée (binôme)."
+        ]
+      },
+      {
+        "titre": "Réalisation des divers nœuds",
+        "points": [
+          "Huit double.",
+          "Papillon alpin."
+        ]
+      },
+      {
+        "titre": "Équipements de sauvetage",
+        "points": [
+          "Utilisation correcte d'un mousqueton.",
+          "Utilisation correcte d'un descendeur.",
+          "Utilisation correcte d'une sangle à cliquet de sauvetage.",
+          "Utilisation correcte d'un ascendeur.",
+          "Utilisation correcte d'un anneau cousu – sangle d'ancrage."
+        ]
+      },
+      {
+        "titre": "Kit de sauvetage",
+        "points": [
+          "Préparation et installation complète d'un kit sur un site simulé."
+        ]
+      },
+      {
+        "titre": "Simulation chronométrée de sauvetage par binôme (sur site)",
+        "points": [
+          "S'équiper en moins de 2 min.",
+          "Installer le tendeur de la ligne de guidage.",
+          "Réaliser l'approche de la victime.",
+          "Poser la sangle anti-compression fémorale.",
+          "Installer le kit de sauvetage.",
+          "Descendre la victime en maîtrise (avec descendeur) jusqu'au sol.",
+          "Assurer la réception et la prise en charge de la victime au sol."
+        ]
+      },
+      {
+        "titre": "Débriefing individuel et collectif post-simulation",
+        "points": [
+          "Retour collectif sur les difficultés rencontrées.",
+          "Axes d'amélioration.",
+          "Points forts."
+        ]
+      }
+    ],
+    "Fichier source": "Syllabus_YAS_propre.pdf",
+    "Observations": "",
+    "Points forts / retours participants": "",
+    "Suggestions des participants": "",
+    "Recommandations / plan d'actions": "",
+    "Méthodes pédagogiques": "",
+    "Conclusion du rapport": "",
+    "sessionTheoriqueModules": [
+      {
+        "titre": "Cadre réglementaire et normatif du sauvetage en hauteur",
+        "points": [
+          "Les 8 Normes de performance de la SFI"
+        ]
+      },
+      {
+        "titre": "Introduction au sauvetage en hauteur",
+        "points": [
+          "Définition et objectifs",
+          "Différence entre auto-sauvetage et sauvetage assisté",
+          "Rôle et responsabilités du sauveteur"
+        ]
+      },
+      {
+        "titre": "Le syndrome du harnais (traumatisme de suspension)",
+        "points": [
+          "Définition et mécanisme physiologique",
+          "Symptômes et phases d'évolution",
+          "Facteurs aggravants",
+          "Prévention"
+        ]
+      },
+      {
+        "titre": "Principes fondamentaux du sauvetage",
+        "points": [
+          "Règle d'or",
+          "Évaluation préalable des risques résiduels",
+          "Hiérarchie des priorités d'intervention"
+        ]
+      },
+      {
+        "titre": "Plan de sauvetage",
+        "points": [
+          "Composantes obligatoires du plan de sauvetage",
+          "Coordonnées des responsables d'urgence"
+        ]
+      },
+      {
+        "titre": "Gestion de la ligne de guidage",
+        "points": [
+          "Définition et rôle de la ligne de guidage",
+          "Angle de guidage et forces sur les points d'ancrage"
+        ]
+      },
+      {
+        "titre": "Le kit de sauvetage (Rescue Kit / Gravity)",
+        "points": [
+          "Identification des équipements",
+          "Caractéristiques techniques (CMU)",
+          "Normes et certification de chaque équipement",
+          "Préparation (assemblage)"
+        ]
+      },
+      {
+        "titre": "Procédure de sauvetage interne en cas d'accident",
+        "points": [
+          "Étapes à suivre en cas d'accident en hauteur",
+          "Procédures de premiers secours et de transport vers l'hôpital",
+          "Itinéraires d'accès et sorties de secours",
+          "Coordonnées des services d'urgence locaux"
+        ]
+      },
+      {
+        "titre": "Temps de réalisation du sauvetage et facteurs influençant la durée",
+        "points": []
+      },
+      {
+        "titre": "Nœuds indispensables en sauvetage en hauteur",
+        "points": [
+          "Nœud de huit double (connexion principale)",
+          "Nœud de papillon alpin"
+        ]
+      }
+    ]
+  }
+]

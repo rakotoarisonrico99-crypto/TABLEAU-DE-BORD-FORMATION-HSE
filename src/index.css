@@ -1,22 +1,101 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
-  html {
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
     font-family: var(--font-sans);
-    color-scheme: light;
-  }
-
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Print specifications for pixel-accurate A4 report */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .pdf-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 10mm 5mm !important;
+    min-height: 270mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .pdf-page:last-child {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Ensure background colors and headers print properly */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Fixed desktop A4 layout rules when rendering offscreen ReportPreview for PDF export */
+.pdf-export-sheet {
+  width: 850px !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+.pdf-export-sheet .pdf-page {
+  padding: 2.5rem 3rem !important;
+  box-shadow: none !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+.pdf-export-sheet .pdf-page-logo-wrap {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.pdf-export-sheet .pdf-page-title {
+  font-size: 1.875rem !important;
+  line-height: 2.25rem !important;
+  padding-left: 6rem !important;
+  padding-right: 6rem !important;
+}
+
+.pdf-export-sheet .pdf-page-subtitle {
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+  padding-left: 6rem !important;
+  padding-right: 6rem !important;
+}
+
+.pdf-export-sheet .pdf-eval-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }

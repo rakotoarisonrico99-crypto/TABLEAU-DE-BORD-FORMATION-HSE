@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download, Users, X } from 'lucide-react';
 import {
   ModuleCode,
   ModuleRecord,
@@ -10,10 +10,12 @@ import {
   QuarterRecord,
   REPORT_STATUS_META,
   formatDateFR,
+  formatDateRangeFR,
   formatNumberFR,
   getEntryReportStatus,
   getQuarterForMonth,
 } from '../data/hse2026Data';
+import { HistoryEntryParticipantsModal } from './HistoryEntryParticipantsModal';
 
 interface ModuleComparisonChartProps {
   modules: ModuleRecord[];
@@ -908,6 +910,7 @@ function roundedTopBarPath(x: number, y: number, width: number, height: number, 
 interface QuarterlyCumulativeComboChartProps {
   quarters: QuarterRecord[];
   entries?: ParticipantEntry[];
+  year?: number;
   title?: string;
   subtitle?: string;
   downloadFilename?: string;
@@ -925,6 +928,7 @@ const QUARTER_PERIOD_LABELS: Record<QuarterKey, string> = {
 export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboChartProps> = ({
   quarters,
   entries,
+  year,
   title = 'Rythme trimestriel interne (Q1 – Q4)',
   subtitle,
   downloadFilename = 'rythme_trimestriel.png',
@@ -935,6 +939,14 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
   const [selectedQuarter, setSelectedQuarter] = useState<QuarterKey | null>(null);
   const [detailTab, setDetailTab] = useState<'modules' | 'sessions'>('modules');
   const [showZeroModules, setShowZeroModules] = useState(false);
+  const [selectedSessionEntry, setSelectedSessionEntry] = useState<ParticipantEntry | null>(null);
+  const [participantScope, setParticipantScope] = useState<'session' | 'module'>('session');
+
+  const resolvedYear =
+    year ??
+    (entries && entries.length > 0
+      ? Number.parseInt(entries[0].dateFormation.slice(0, 4), 10) || 2026
+      : 2026);
 
   const baseKeys: ('Q1' | 'Q2' | 'Q3' | 'Q4')[] = ['Q1', 'Q2', 'Q3', 'Q4'];
   const npRecords = quarters.filter((q) => q.trimestre === 'Non précisé' && q.code !== 'H0B0');
@@ -1413,6 +1425,42 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                           displayedQuarterModules.map((row) => {
                             const isClickable = Boolean(onSelectModule && row.code !== 'H0B0');
                             const rowHours = row.dureeHeures ?? 0;
+                            const openModuleParticipants = (e?: React.MouseEvent) => {
+                              e?.stopPropagation();
+                              const matchingSession = quarterSessions.find(
+                                (s) => s.moduleCode === row.code,
+                              );
+                              const fallbackEntry: ParticipantEntry = matchingSession ?? {
+                                id: `quarter-mod-${row.trimestre}-${row.code}`,
+                                moduleCode: row.code as ModuleCode,
+                                moisNum:
+                                  row.trimestre === 'Q1'
+                                    ? 1
+                                    : row.trimestre === 'Q2'
+                                      ? 4
+                                      : row.trimestre === 'Q3'
+                                        ? 7
+                                        : 10,
+                                dateFormation: `${resolvedYear}-${
+                                  row.trimestre === 'Q1'
+                                    ? '01'
+                                    : row.trimestre === 'Q2'
+                                      ? '04'
+                                      : row.trimestre === 'Q3'
+                                        ? '07'
+                                        : '10'
+                                }-01`,
+                                intituleFormation: row.module,
+                                type: 'interne',
+                                participants: row.realiseInterne,
+                                absentCount: 0,
+                                dureeHeures: rowHours,
+                                createdAt: '',
+                              };
+                              setParticipantScope('module');
+                              setSelectedSessionEntry(fallbackEntry);
+                            };
+
                             return (
                               <tr
                                 key={`${row.trimestre}-${row.code}`}
@@ -1420,10 +1468,12 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                                   if (isClickable && onSelectModule) {
                                     setSelectedQuarter(null);
                                     onSelectModule(row.code as ModuleCode);
+                                  } else if (entries && row.code !== 'H0B0') {
+                                    openModuleParticipants();
                                   }
                                 }}
-                                className={`transition-colors ${
-                                  isClickable
+                                className={`group transition-colors ${
+                                  isClickable || (entries && row.code !== 'H0B0')
                                     ? 'hover:bg-[#EBF2FC]/60 cursor-pointer'
                                     : 'hover:bg-slate-50'
                                 }`}
@@ -1432,12 +1482,25 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                                   {row.code}
                                 </td>
                                 <td className="py-2.5 px-3.5 text-slate-800 font-medium">
-                                  {row.module}
-                                  {row.code === 'H0B0' && (
-                                    <span className="ml-2 text-[10px] font-normal px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                                      Hors total
-                                    </span>
-                                  )}
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span>{row.module}</span>
+                                    {row.code === 'H0B0' && (
+                                      <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                        Hors total
+                                      </span>
+                                    )}
+                                    {entries && row.code !== 'H0B0' && (
+                                      <button
+                                        type="button"
+                                        onClick={openModuleParticipants}
+                                        title={`Afficher la liste des participants du module ${row.code}`}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#BFDBFE] bg-[#EBF2FC]/80 hover:bg-[#003B82] text-[#003B82] hover:text-white text-[11px] font-medium transition-colors"
+                                      >
+                                        <Users className="w-3 h-3" />
+                                        Participants
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                                 <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900">
                                   {formatNumberFR(row.realiseInterne)}
@@ -1482,8 +1545,10 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                             </td>
                             <td colSpan={2} className="py-2.5 px-3.5 text-right text-[11px] font-normal text-slate-500">
                               {onSelectModule
-                                ? 'Cliquez sur un module pour ouvrir sa fiche détaillée'
-                                : ''}
+                                ? 'Cliquez sur une ligne pour ouvrir la fiche ou sur Participants pour voir la liste'
+                                : entries
+                                  ? 'Cliquez sur un module pour afficher la liste des participants'
+                                  : ''}
                             </td>
                           </tr>
                         </tfoot>
@@ -1526,16 +1591,42 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                           quarterSessions.map((sess) => {
                             const statusMeta =
                               REPORT_STATUS_META[getEntryReportStatus(sess)];
+                            const openSessionParticipants = () => {
+                              setParticipantScope('session');
+                              setSelectedSessionEntry(sess);
+                            };
                             return (
-                              <tr key={sess.id} className="hover:bg-slate-50">
+                              <tr
+                                key={sess.id}
+                                onClick={openSessionParticipants}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    openSessionParticipants();
+                                  }
+                                }}
+                                tabIndex={0}
+                                title="Cliquer pour afficher la liste des participants"
+                                className="group cursor-pointer hover:bg-[#EBF2FC]/60 focus-visible:outline-2 focus-visible:outline-[#003B82] transition-colors"
+                              >
                                 <td className="py-2.5 px-3.5 font-mono tabular-nums text-slate-700 whitespace-nowrap">
-                                  {formatDateFR(sess.dateFormation)}
+                                  {formatDateRangeFR(sess.dateFormation, sess.dateFin)}
                                 </td>
                                 <td className="py-2.5 px-3.5">
-                                  <span className="font-mono font-semibold text-[#003B82] mr-1.5">
-                                    {sess.moduleCode}
-                                  </span>
-                                  <span className="text-slate-800">{sess.intituleFormation}</span>
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span>
+                                      <span className="font-mono font-semibold text-[#003B82] mr-1.5">
+                                        {sess.moduleCode}
+                                      </span>
+                                      <span className="text-slate-800 group-hover:text-[#003B82] group-hover:underline underline-offset-2 font-medium">
+                                        {sess.intituleFormation}
+                                      </span>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#003B82] opacity-75 group-hover:opacity-100 transition-opacity">
+                                      <Users className="w-3 h-3" />
+                                      Participants
+                                    </span>
+                                  </div>
                                 </td>
                                 <td className="py-2.5 px-3.5 text-slate-600">
                                   {sess.lieuFormation || '—'}
@@ -1566,6 +1657,15 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
                           })
                         )}
                       </tbody>
+                      {quarterSessions.length > 0 && (
+                        <tfoot>
+                          <tr className="border-t border-slate-200 bg-[#F4F7FC] text-[11px] text-slate-600">
+                            <td colSpan={7} className="py-2 px-3.5 text-right">
+                              Cliquez sur un module ou une ligne pour afficher la liste des participants
+                            </td>
+                          </tr>
+                        </tfoot>
+                      )}
                     </table>
                   </div>
                 </div>
@@ -1584,6 +1684,16 @@ export const QuarterlyCumulativeComboChart: React.FC<QuarterlyCumulativeComboCha
             </div>
           </div>
         </div>
+      )}
+
+      {entries && (
+        <HistoryEntryParticipantsModal
+          entry={selectedSessionEntry}
+          year={resolvedYear}
+          allEntries={entries}
+          initialScope={participantScope}
+          onClose={() => setSelectedSessionEntry(null)}
+        />
       )}
     </div>
   );

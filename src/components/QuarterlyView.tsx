@@ -111,6 +111,7 @@ export const QuarterlyView: React.FC<QuarterlyViewProps> = ({
           <QuarterlyCumulativeComboChart
             quarters={quarters}
             entries={entries}
+            year={year}
             onSelectModule={onSelectModule}
             title="Rythme trimestriel interne (Q1 – Q4)"
             subtitle={`Total réconcilié : ${formatNumberFR(globals.realiseInterneTotal)} réalisations internes et durée trimestrielle (h)`}

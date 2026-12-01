@@ -15,6 +15,7 @@ interface HistoryEntryParticipantsModalProps {
   entry: ParticipantEntry | null;
   year: number;
   allEntries: ParticipantEntry[];
+  initialScope?: 'session' | 'module';
   onClose: () => void;
 }
 
@@ -22,6 +23,7 @@ export const HistoryEntryParticipantsModal: React.FC<HistoryEntryParticipantsMod
   entry,
   year,
   allEntries,
+  initialScope,
   onClose,
 }) => {
   const sessionRecords = useMemo<CsvParticipantRecord[]>(
@@ -43,10 +45,14 @@ export const HistoryEntryParticipantsModal: React.FC<HistoryEntryParticipantsMod
 
   useEffect(() => {
     if (!entry) return;
-    setScope(sessionRecords.length > 0 || moduleRecords.length === 0 ? 'session' : 'module');
+    if (initialScope) {
+      setScope(initialScope);
+    } else {
+      setScope(sessionRecords.length > 0 || moduleRecords.length === 0 ? 'session' : 'module');
+    }
     setStatusFilter('ALL');
     setSearchQuery('');
-  }, [entry, sessionRecords.length, moduleRecords.length]);
+  }, [entry, initialScope, sessionRecords.length, moduleRecords.length]);
 
   useEffect(() => {
     if (!entry) return;

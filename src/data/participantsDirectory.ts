@@ -103,8 +103,8 @@ function mapEntryDetailsToRecords(
       nomPrenoms: detail.nomPrenoms || 'Participant renseigné',
       fonction: detail.fonction || '—',
       nomDansLeRapport: detail.nomPrenoms || '—',
-      presenceJour1: detail.statut,
-      presenceJour2: isMultiDay ? detail.statut : '',
+      presenceJour1: detail.presenceJour1 || detail.statut,
+      presenceJour2: detail.presenceJour2 ?? (isMultiDay ? detail.statut : ''),
       statutGlobal: detail.statut,
       matriculeDansLeRapport: detail.matricule || '',
     }));
@@ -116,14 +116,19 @@ export function buildCombinedParticipants(
 ): CsvParticipantRecord[] {
   const customRecords: CsvParticipantRecord[] = [];
   let customSessionSeq = 1;
+  let reportSessionSeq = 1;
 
   // Chronological or reverse-chronological custom additions with nominative rows
   entries.forEach((entry) => {
     if (!entry.participantDetails || entry.participantDetails.length === 0) return;
-    const sessionCode = entry.id.startsWith('csv-')
-      ? entry.id.slice(4)
-      : `SAJ-${String(customSessionSeq).padStart(2, '0')}`;
-    if (!entry.id.startsWith('csv-')) {
+    let sessionCode: string;
+    if (entry.id.startsWith('csv-')) {
+      sessionCode = entry.id.slice(4);
+    } else if (entry.id.startsWith('report-')) {
+      sessionCode = `RAP-${String(reportSessionSeq).padStart(2, '0')}`;
+      reportSessionSeq += 1;
+    } else {
+      sessionCode = `SAJ-${String(customSessionSeq).padStart(2, '0')}`;
       customSessionSeq += 1;
     }
     customRecords.push(...mapEntryDetailsToRecords(entry, year, sessionCode));
@@ -138,7 +143,11 @@ export function getParticipantsForEntry(
   year: number,
 ): CsvParticipantRecord[] {
   if (entry.participantDetails && entry.participantDetails.length > 0) {
-    const sessionCode = entry.id.startsWith('csv-') ? entry.id.slice(4) : 'Session';
+    const sessionCode = entry.id.startsWith('csv-')
+      ? entry.id.slice(4)
+      : entry.id.startsWith('report-')
+        ? 'RAPPORT'
+        : 'Session';
     return mapEntryDetailsToRecords(entry, year, sessionCode);
   }
   if (year === 2026 && entry.id.startsWith('csv-')) {

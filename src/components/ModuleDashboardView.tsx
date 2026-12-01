@@ -456,6 +456,7 @@ export const ModuleDashboardView: React.FC<ModuleDashboardViewProps> = ({
               <QuarterlyCumulativeComboChart
                 quarters={activeQuarters}
                 entries={entries}
+                year={year}
                 title="Rythme trimestriel interne (Q1 – Q4)"
                 subtitle={`Réalisations internes et durée trimestrielle (${activeModule.realiseInterne} pers.)`}
                 downloadFilename={`rythme_trimestriel_${activeModule.code}.png`}
