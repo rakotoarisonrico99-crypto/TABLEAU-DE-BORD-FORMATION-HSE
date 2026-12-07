@@ -29,6 +29,7 @@ import {
   formatNumberFR,
   getQuarterForMonth,
   isTwoDayModule,
+  calculateAutomatedSessionDuration,
 } from '../data/hse2026Data';
 import { downloadHistoryExcel } from '../data/excelExport';
 import {
@@ -260,7 +261,7 @@ export const AddParticipantsModal: React.FC<AddParticipantsModalProps> = ({
   const currentMonth = monthly.find((m) => m.moisNum === moisNum) ?? MONTHLY_DATA[10];
   const quarter = getQuarterForMonth(moisNum);
   const isTwoDay = isTwoDayModule(moduleCode, modules);
-  const autoHours = currentModule.heuresParSession ?? (isTwoDay ? 16 : 0);
+  const autoHours = calculateAutomatedSessionDuration(moduleCode, Number.parseInt(participants, 10) || 0);
 
   const parsedPresents = Number.parseInt(participants, 10);
   const validPresents = Number.isFinite(parsedPresents) && parsedPresents >= 0 ? parsedPresents : 0;
@@ -384,11 +385,7 @@ export const AddParticipantsModal: React.FC<AddParticipantsModalProps> = ({
     const resolvedLieu =
       lieuSelection === OTHER_LOCATION_VALUE ? customLieu.trim() : lieuSelection.trim();
     const resolvedDateFin = isTwoDay ? dateFin : undefined;
-    const resolvedDureeTexte = isTwoDay
-      ? `${autoHours} h (2 jours)`
-      : autoHours > 0
-        ? `${autoHours} h (1 jour)`
-        : undefined;
+    const resolvedDureeTexte = `${autoHours} h`;
 
     const collectedDetails: ParticipantDetailItem[] = [];
     for (let i = 0; i < displayPresentCount; i += 1) {

@@ -7,6 +7,7 @@ import {
   ReportStatus,
   computeAbsenteismeRate,
   isTwoDayModule,
+  calculateAutomatedSessionDuration,
 } from '../data/hse2026Data';
 import { TrainingReport } from '../types/report';
 import {
@@ -228,11 +229,7 @@ export function buildDashboardEntryPayloadFromReport(
     report.datesAssiduiteList,
   );
 
-  const dureeHeures = parseDurationHours(
-    report.duree,
-    matchedModule?.heuresParSession ?? null,
-    daysCount,
-  );
+  const dureeHeures = calculateAutomatedSessionDuration(moduleCode, presentCount);
 
   const participantDetails: ParticipantDetailItem[] = (report.participants || [])
     .filter((p) => Boolean((p.nom || '').trim() || (p.matricule || '').trim()))

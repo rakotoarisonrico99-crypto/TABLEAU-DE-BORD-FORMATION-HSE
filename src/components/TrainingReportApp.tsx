@@ -210,8 +210,8 @@ export const TrainingReportApp: React.FC<TrainingReportAppProps> = ({
 
       const result = await downloadEditablePdfReport(targetReport, host);
 
-      const syncResult = autoSyncEnabled
-        ? onSyncRef.current?.(targetReport, sessionSyncId, {
+      const syncResult = onSyncRef.current
+        ? onSyncRef.current(targetReport, sessionSyncId, {
             markReportDone: true,
             force: true,
           })

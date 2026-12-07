@@ -475,6 +475,12 @@ export function computeDashboardData(
       axuOverrides[base.code] !== undefined ? axuOverrides[base.code]! : computedAxu;
     const totalRealise = realiseInterne + realiseAxu;
 
+    const baseDureeH = is2026Baseline ? (base.dureeTotaleH ?? 0) : 0;
+    const addHours = modEntries
+      .filter((e) => e.type === 'interne')
+      .reduce((acc, e) => acc + (e.dureeHeures || 0), 0);
+    const dureeTotaleH = base.dureeTotaleH !== null || addHours > 0 ? round1(baseDureeH + addHours) : null;
+
     return {
       ...base,
       objectif,
@@ -484,6 +490,7 @@ export function computeDashboardData(
       tauxAxuPct: objectif > 0 ? round1((realiseAxu / objectif) * 100) : 0,
       totalRealise,
       tauxAtteinteGlobalPct: objectif > 0 ? round1((totalRealise / objectif) * 100) : 0,
+      dureeTotaleH,
       note:
         is2026Baseline || base.isCustom
           ? base.note
@@ -898,6 +905,49 @@ export function formatDateRangeFR(dateDebut: string, dateFin?: string | null): s
   return `${d1}/${mo1}/${y1}-${d2}/${mo2}/${y2}`;
 }
 
+export function calculateAutomatedSessionDuration(moduleCode: ModuleCode, participants: number): number {
+  const n = Math.max(0, participants);
+  switch (moduleCode) {
+    case 'TH': {
+      // Théorie: 7h, Pratique: 7h pour 15 participants
+      const theory = 7;
+      const practical = 7 * (n / 15);
+      return Math.round((theory + practical) * 10) / 10;
+    }
+    case 'OPSH': {
+      // Théorie: 7h, Pratique: 7h30 (7.5h) pour 10 participants
+      const theory = 7;
+      const practical = 7.5 * (n / 10);
+      return Math.round((theory + practical) * 10) / 10;
+    }
+    case 'OPLC': {
+      // Théorie: 7h, Pratique: 7h pour 15 participants
+      const theory = 7;
+      const practical = 7 * (n / 15);
+      return Math.round((theory + practical) * 10) / 10;
+    }
+    case 'IGE': {
+      // Théorie: 3h30 (3.5h), Pratique: 3h30 (3.5h) pour 15 participants
+      const theory = 3.5;
+      const practical = 3.5 * (n / 15);
+      return Math.round((theory + practical) * 10) / 10;
+    }
+    case 'EPI': {
+      // Théorie: 3h30 (3.5h), Pratique: 3h30 (3.5h) pour 15 participants
+      const theory = 3.5;
+      const practical = 3.5 * (n / 15);
+      return Math.round((theory + practical) * 10) / 10;
+    }
+    default: {
+      const mod = MODULES_DATA.find((m) => m.code === moduleCode);
+      if (mod && mod.heuresParSession !== null) {
+        return mod.heuresParSession;
+      }
+      return n > 0 ? 8 : 2;
+    }
+  }
+}
+
 export function normalizeParticipantEntry(
   raw: Partial<ParticipantEntry> & { id: string; moduleCode: ModuleCode; moisNum: number; participants: number },
   defaultYear = 2026,
@@ -905,6 +955,13 @@ export function normalizeParticipantEntry(
   const mod = MODULES_DATA.find((m) => m.code === raw.moduleCode);
   const mm = String(Math.min(12, Math.max(1, raw.moisNum || 1))).padStart(2, '0');
   const fallbackDate = `${defaultYear}-${mm}-15`;
+  const participantsCount = Math.max(0, Number(raw.participants) || 0);
+  const rawDuree = Number(raw.dureeHeures);
+  const dureeHeures = Number.isFinite(rawDuree) && rawDuree > 0
+    ? rawDuree
+    : calculateAutomatedSessionDuration(raw.moduleCode, participantsCount);
+  const dureeTexte = raw.dureeTexte || `${dureeHeures} h`;
+
   return {
     id: raw.id,
     moduleCode: raw.moduleCode,
@@ -914,11 +971,11 @@ export function normalizeParticipantEntry(
     intituleFormation: raw.intituleFormation || mod?.module || raw.moduleCode,
     moduleExcel: raw.moduleExcel,
     type: raw.type === 'axu' ? 'axu' : 'interne',
-    participants: Math.max(0, Number(raw.participants) || 0),
+    participants: participantsCount,
     absentCount: Math.max(0, Number(raw.absentCount) || 0),
     lieuFormation: raw.lieuFormation,
-    dureeHeures: Math.max(0, Number(raw.dureeHeures) || 0),
-    dureeTexte: raw.dureeTexte,
+    dureeHeures,
+    dureeTexte,
     reportStatus: getEntryReportStatus(raw),
     note: raw.note,
     remarqueExcel: raw.remarqueExcel,
