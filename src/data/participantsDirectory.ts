@@ -1,5 +1,6 @@
 import { ModuleCode, ParticipantEntry, formatDateFR } from './hse2026Data';
 import { CSV_PARTICIPANTS_2026, CsvParticipantRecord } from './participantsCsv2026';
+import { expandFonctionAbbreviation } from '../utils/fonctionFormatter';
 
 export interface KnownEmployee {
   matricule: string;
@@ -14,14 +15,15 @@ CSV_PARTICIPANTS_2026.forEach((rec) => {
   const key = mat || nom.toLowerCase();
   if (!key) return;
   const existing = employeeMap.get(key);
+  const formattedFonction = expandFonctionAbbreviation(rec.fonction);
   if (!existing) {
     employeeMap.set(key, {
       matricule: mat,
       nomPrenoms: nom,
-      fonction: rec.fonction.trim(),
+      fonction: formattedFonction,
     });
-  } else if (!existing.fonction && rec.fonction.trim()) {
-    existing.fonction = rec.fonction.trim();
+  } else if (!existing.fonction && formattedFonction) {
+    existing.fonction = formattedFonction;
   }
 });
 
@@ -101,7 +103,7 @@ function mapEntryDetailsToRecords(
       lieu: entry.lieuFormation || '—',
       matricule: detail.matricule || '—',
       nomPrenoms: detail.nomPrenoms || 'Participant renseigné',
-      fonction: detail.fonction || '—',
+      fonction: expandFonctionAbbreviation(detail.fonction) || '—',
       nomDansLeRapport: detail.nomPrenoms || '—',
       presenceJour1: detail.presenceJour1 || detail.statut,
       presenceJour2: detail.presenceJour2 ?? (isMultiDay ? detail.statut : ''),

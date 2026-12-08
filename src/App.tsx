@@ -15,7 +15,10 @@ import {
   Menu,
   Plus,
   X,
+  Award,
 } from 'lucide-react';
+import { CertificatesView } from './components/CertificatesView';
+import { CertificateVerifyCard } from './components/CertificateVerifyCard';
 import {
   ComputedDashboardData,
   MONTHLY_DATA,
@@ -76,6 +79,7 @@ type TabKey =
   | 'planning'
   | 'history'
   | 'report'
+  | 'certificates'
   | 'methodology';
 
 const PREVIOUS_2026_STORAGE_KEY = 'hse_2026_participant_entries_v2_csv';
@@ -198,6 +202,40 @@ function loadActionPlanForYear(year: number): ActionPlanItem[] {
 }
 
 export default function App() {
+  const verifyParams = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const isVerifyPath = window.location.pathname === '/verify' || params.has('verify');
+    if (!isVerifyPath) return null;
+    return {
+      nomPrenoms: (params.get('n') || 'Participant').trim(),
+      matricule: (params.get('m') || 'Non renseigné').trim(),
+      formation: (params.get('f') || 'Formation HSE').trim(),
+      dateDelivrance: (params.get('d') || '-').trim(),
+      dateExpiration: (params.get('e') || '-').trim(),
+      numeroCertificat: (params.get('num') || '').trim() || undefined,
+    };
+  }, []);
+
+  if (verifyParams) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#00367C] via-[#0A254D] to-[#00367C] flex items-center justify-center p-4">
+        <CertificateVerifyCard
+          nomPrenoms={verifyParams.nomPrenoms}
+          matricule={verifyParams.matricule}
+          formation={verifyParams.formation}
+          dateDelivrance={verifyParams.dateDelivrance}
+          dateExpiration={verifyParams.dateExpiration}
+          numeroCertificat={verifyParams.numeroCertificat}
+        />
+      </div>
+    );
+  }
+
+  return <AppMain />;
+}
+
+function AppMain() {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [selectedModule, setSelectedModule] = useState<ModuleCode>('TH');
   const [moduleSubMode, setModuleSubMode] = useState<'grid' | 'detail'>('grid');
@@ -1180,6 +1218,7 @@ export default function App() {
     { id: 'planning', label: 'Calendrier & trajets', icon: CalendarRange },
     { id: 'history', label: 'Historique ajouts', icon: ClipboardList },
     { id: 'report', label: 'Rapport de formation', icon: FileText },
+    { id: 'certificates', label: 'Certificats de formation', icon: Award },
     { id: 'methodology', label: 'Notes & audit', icon: BookOpen },
   ];
 
@@ -1195,6 +1234,7 @@ export default function App() {
     if (activeTab === 'planning') return 'Calendrier annuel & trajets';
     if (activeTab === 'history') return 'Historique des ajouts';
     if (activeTab === 'report') return 'Rapport de formation';
+    if (activeTab === 'certificates') return 'Certificats de formation';
     return 'Notes & réconciliation';
   })();
 
@@ -1577,6 +1617,14 @@ export default function App() {
               <TrainingReportApp
                 autoSyncEnabled={autoSyncFromReport}
                 onSyncReportToDashboard={handleSyncReportToDashboard}
+              />
+            )}
+
+            {activeTab === 'certificates' && (
+              <CertificatesView
+                year={programYear}
+                modules={dashboardData.modules}
+                entries={entries}
               />
             )}
 

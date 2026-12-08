@@ -368,6 +368,246 @@ app.post('/api/ai-assist', async (req: Request, res: Response) => {
   }
 });
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isFrenchDateExpired(frDate: string): boolean {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(frDate.trim());
+  if (!m) return false;
+  const expiry = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 23, 59, 59);
+  return expiry.getTime() < Date.now();
+}
+
+let cachedYasLogoDataUri: string | null = null;
+function getYasLogoDataUri(): string {
+  if (cachedYasLogoDataUri) return cachedYasLogoDataUri;
+  try {
+    const logoPath = path.resolve(__dirname, 'public/assets/aistudio/image_e9907d29.png');
+    if (fs.existsSync(logoPath)) {
+      const b64 = fs.readFileSync(logoPath).toString('base64');
+      cachedYasLogoDataUri = `data:image/png;base64,${b64}`;
+      return cachedYasLogoDataUri;
+    }
+  } catch (err) {
+    console.warn('Impossible de charger le logo YAS en base64:', err);
+  }
+  return '/assets/aistudio/image_e9907d29.png';
+}
+
+// Certificate QR Code Verification Page (YAS branded - exact parity with reference card)
+app.get('/verify', (req: Request, res: Response) => {
+  const nom = escapeHtml(String(req.query.n || 'Participant').trim());
+  const matricule = escapeHtml(String(req.query.m || 'Non renseigné').trim());
+  const formation = escapeHtml(String(req.query.f || 'Formation HSE').trim());
+  const delivrance = escapeHtml(String(req.query.d || '-').trim());
+  const expirationRaw = String(req.query.e || '-').trim();
+  const expiration = escapeHtml(expirationRaw);
+  const numero = escapeHtml(String(req.query.num || '').trim());
+
+  const expired = isFrenchDateExpired(expirationRaw);
+  const statusBg = expired ? '#FEF2F2' : '#ECFDF5';
+  const statusBorder = expired ? '#FECACA' : '#A7F3D0';
+  const statusColor = expired ? '#991B1B' : '#065F46';
+  const dotColor = expired ? '#B91C1C' : '#047857';
+  const statusLabel = expired ? 'ATTESTATION EXPIRÉE' : 'ATTESTATION VALIDE';
+  const logoSrc = getYasLogoDataUri();
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attestation de formation YAS · ${nom}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: rgba(0, 54, 124, 0.78);
+      background: linear-gradient(160deg, #00367C 0%, #0A254D 55%, #00367C 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #00367C;
+    }
+    .card {
+      position: relative;
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      border-top: 6px solid #FFD100;
+      border-bottom: 6px solid #FFD100;
+    }
+    .corner-tl {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 44px;
+      height: 44px;
+      border-top: 4px solid #FFD100;
+      border-left: 4px solid #FFD100;
+      pointer-events: none;
+    }
+    .corner-br {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      width: 44px;
+      height: 44px;
+      border-bottom: 4px solid #FFD100;
+      border-right: 4px solid #FFD100;
+      pointer-events: none;
+    }
+    .inner { padding: 28px 24px 24px; text-align: center; }
+    .logo { width: 64px; height: auto; margin: 0 auto 10px; display: block; object-fit: contain; }
+    .title {
+      font-size: 18px;
+      line-height: 28px;
+      font-weight: 800;
+      font-style: italic;
+      color: #00367C;
+      letter-spacing: 0.025em;
+    }
+    .subtitle {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      color: #5E99D1;
+      margin-top: 2px;
+    }
+    .status {
+      margin: 16px auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: ${statusBg};
+      border: 1px solid ${statusBorder};
+      color: ${statusColor};
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 800;
+      letter-spacing: 0.025em;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: ${dotColor};
+    }
+    .details {
+      background: #F4F7FC;
+      border: 1px solid #D9E6F7;
+      border-radius: 12px;
+      padding: 12px 16px;
+      text-align: left;
+    }
+    .row {
+      padding: 8px 0;
+      border-bottom: 1px solid #E2ECF8;
+    }
+    .row:first-child { padding-top: 0; }
+    .row:last-child { border-bottom: none; padding-bottom: 0; }
+    .label {
+      font-size: 10px;
+      line-height: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #5E99D1;
+      font-weight: 700;
+    }
+    .value {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 700;
+      color: #00367C;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .value.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    .value.module {
+      color: #5E99D1;
+      font-style: italic;
+      font-size: 14px;
+    }
+    .dates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .footer {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #4A6B94;
+      line-height: 1.375;
+    }
+    .footer strong { color: #00367C; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="corner-tl"></div>
+    <div class="corner-br"></div>
+    <div class="inner">
+      <img src="${logoSrc}" alt="Logo YAS" class="logo" />
+      <h3 class="title">ATTESTATION DE FORMATION</h3>
+      <p class="subtitle">Vérification officielle · Yas Madagascar</p>
+
+      <div class="status">
+        <span class="dot"></span>
+        <span>${statusLabel}</span>
+      </div>
+
+      <div class="details">
+        <div class="row">
+          <div class="label">Nom &amp; Prénoms</div>
+          <div class="value">${nom}</div>
+        </div>
+        <div class="row">
+          <div class="label">Matricule</div>
+          <div class="value mono">${matricule}</div>
+        </div>
+        <div class="row">
+          <div class="label">Formation</div>
+          <div class="value module">${formation}</div>
+        </div>
+        <div class="row dates">
+          <div>
+            <div class="label">Date de délivrance</div>
+            <div class="value">${delivrance}</div>
+          </div>
+          <div>
+            <div class="label">Date d’expiration</div>
+            <div class="value">${expiration}</div>
+          </div>
+        </div>
+        ${numero ? `<div class="row"><div class="label">N° Certificat</div><div class="value">${numero}</div></div>` : ''}
+      </div>
+
+      <div class="footer">
+        <strong>Direction QHSSES · Yas Madagascar</strong><br />
+        Référence documentaire : QHSSES-FRM-021
+      </div>
+    </div>
+  </div>
+</body>
+</html>`);
+});
+
 // Health check endpoint for container readiness probes
 app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'ok', port: PORT });
