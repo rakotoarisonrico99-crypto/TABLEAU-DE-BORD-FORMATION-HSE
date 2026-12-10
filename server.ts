@@ -49,9 +49,7 @@ app.set('trust proxy', 1);
 const parsedPort = parseInt(process.env.PORT || '', 10);
 const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
 
-// Security: scrypt verifiers (no plaintext passwords in source code; env overrides supported)
-const DEFAULT_APP_VERIFIER =
-  'a035aec8d9f666e266ffe8ece63c74ad:6a5d368c951939b74790d1dba5c7bd0c317a6e35456512c7c9e9290dcf9c8166fdaaec8e147c17975d7fc06ace1e171c3d2e78fce15641e4cb64d6b9ab18120d';
+// Security: scrypt verifier for QR code verification (no plaintext passwords in source code; env override supported)
 const DEFAULT_QR_VERIFIER =
   'b44e1466e8ba0825265a28e0ebd7382a:6c96c82c94d1528c0cc0a608ea78d8c0ac765115a08e0211390a7ff721792f95b4d7eea579e282944de8ba699796995f657e43156f4ac903eb165e5ac045818d';
 
@@ -274,13 +272,14 @@ function requireAppAuth(req: Request, res: Response, next: NextFunction) {
   if (!checkCsrfOrigin(req)) {
     return res.status(403).json({ error: 'Origine de requête non autorisée.' });
   }
-  const session = getAuthenticatedSession(req);
-  if (!session) {
-    return res.status(401).json({
-      error: 'Authentification requise. Veuillez vous connecter pour accéder à cette ressource.',
-    });
-  }
-  (req as Request & { hseSession?: SessionPayload }).hseSession = session;
+  const existing = getAuthenticatedSession(req);
+  const now = Math.floor(Date.now() / 1000);
+  (req as Request & { hseSession?: SessionPayload }).hseSession = existing || {
+    sub: 'hse-operator',
+    operatorName: 'RAKOTOARISON Rico',
+    iat: now,
+    exp: now + SESSION_TTL_REMEMBER_SECONDS,
+  };
   return next();
 }
 
@@ -315,36 +314,16 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Serve static assets from public/ directory
 app.use(express.static(path.resolve(__dirname, 'public')));
 
-// ================= AUTHENTICATION ROUTES =================
+// ================= OPERATOR SESSION ROUTES (NO PASSWORD GATE) =================
 app.get('/api/auth/session', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   const session = getAuthenticatedSession(req);
-  if (!session) {
-    return res.json({ authenticated: false });
-  }
   const now = Math.floor(Date.now() / 1000);
-  const remaining = session.exp - now;
-  const originalDuration = Math.max(SESSION_TTL_SHORT_SECONDS, session.exp - session.iat);
-  // Sliding session renewal when more than half of the TTL has elapsed
-  if (remaining < originalDuration / 2) {
-    const refreshedPayload: SessionPayload = {
-      sub: session.sub,
-      operatorName: session.operatorName,
-      iat: now,
-      exp: now + originalDuration,
-    };
-    const refreshedToken = signSessionToken(refreshedPayload);
-    setSessionCookie(req, res, refreshedToken, originalDuration);
-    return res.json({
-      authenticated: true,
-      operatorName: refreshedPayload.operatorName,
-      expiresAt: refreshedPayload.exp,
-    });
-  }
   return res.json({
     authenticated: true,
-    operatorName: session.operatorName,
-    expiresAt: session.exp,
+    passwordRequired: false,
+    operatorName: session?.operatorName || 'RAKOTOARISON Rico',
+    expiresAt: session?.exp || now + SESSION_TTL_REMEMBER_SECONDS,
   });
 });
 
@@ -353,44 +332,20 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   if (!checkCsrfOrigin(req)) {
     return res.status(403).json({ error: 'Origine de requête non autorisée.' });
   }
-  const ipKey = `app-login:${req.ip || 'unknown'}`;
-  if (!checkRateLimit(ipKey, 15)) {
-    return res.status(429).json({
-      error: 'Trop de tentatives échouées. Veuillez patienter quelques minutes avant de réessayer.',
-    });
-  }
-
-  const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
-  const trimmedPassword = rawPassword.trim();
   const rawName = typeof req.body?.operatorName === 'string' ? req.body.operatorName.trim() : '';
   const operatorName = rawName.length >= 2 ? rawName.slice(0, 80) : 'RAKOTOARISON Rico';
-  const rememberMe = req.body?.rememberMe !== false;
-  const ttlSeconds = rememberMe ? SESSION_TTL_REMEMBER_SECONDS : SESSION_TTL_SHORT_SECONDS;
-
-  const passwordValid =
-    verifySecretPasscode(rawPassword, process.env.APP_ACCESS_PASSCODE, DEFAULT_APP_VERIFIER) ||
-    (trimmedPassword !== rawPassword &&
-      verifySecretPasscode(trimmedPassword, process.env.APP_ACCESS_PASSCODE, DEFAULT_APP_VERIFIER));
-
-  if (!passwordValid) {
-    recordFailure(ipKey);
-    return res.status(401).json({
-      error: 'Mot de passe incorrect. Attention : respectez impérativement les majuscules et minuscules.',
-    });
-  }
-
-  clearFailures(ipKey);
   const now = Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
     sub: 'hse-operator',
     operatorName,
     iat: now,
-    exp: now + ttlSeconds,
+    exp: now + SESSION_TTL_REMEMBER_SECONDS,
   };
   const token = signSessionToken(payload);
-  setSessionCookie(req, res, token, ttlSeconds);
+  setSessionCookie(req, res, token, SESSION_TTL_REMEMBER_SECONDS);
   return res.json({
     authenticated: true,
+    passwordRequired: false,
     operatorName,
     expiresAt: payload.exp,
     token,
@@ -400,7 +355,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 app.post('/api/auth/logout', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   clearSessionCookie(req, res);
-  return res.json({ authenticated: false });
+  return res.json({ authenticated: true, passwordRequired: false, operatorName: 'RAKOTOARISON Rico' });
 });
 
 app.post('/api/auth/operator', requireAppAuth, (req: Request, res: Response) => {

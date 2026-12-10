@@ -15,7 +15,6 @@ import {
   Layers,
   LayoutDashboard,
   Loader2,
-  LogOut,
   MapPin,
   Menu,
   Plus,
@@ -23,15 +22,12 @@ import {
   X,
 } from 'lucide-react';
 import { CertificatesView } from './components/CertificatesView';
-import { LoginScreen } from './components/LoginScreen';
 import { VerifyPageClient } from './components/VerifyPageClient';
 import { SyllabusManagerView } from './components/SyllabusManagerView';
 import { RegionalPlanningView } from './components/RegionalPlanningView';
 import {
   apiFetch,
   fetchSessionState,
-  logoutSession,
-  registerUnauthorizedHandler,
 } from './utils/apiClient';
 import { setRuntimeSyllabi } from './utils/syllabusHelper';
 import { exportDashboardToPptx } from './utils/pptxDashboardExporter';
@@ -232,54 +228,24 @@ export default function App() {
     return (params.get('c') || params.get('num') || '').trim();
   }, []);
 
-  const [authState, setAuthState] = useState<{
-    checking: boolean;
-    authenticated: boolean;
-    operatorName: string;
-  }>({
-    checking: true,
-    authenticated: false,
-    operatorName: 'RAKOTOARISON Rico',
-  });
+  const [operatorName, setOperatorName] = useState<string>('RAKOTOARISON Rico');
 
   useEffect(() => {
     if (verifyCertId !== null) return;
     let active = true;
-    registerUnauthorizedHandler(() => {
-      if (!active) return;
-      setAuthState((prev) => ({ ...prev, checking: false, authenticated: false }));
-    });
     fetchSessionState()
       .then((res) => {
-        if (!active) return;
-        setAuthState({
-          checking: false,
-          authenticated: Boolean(res.authenticated),
-          operatorName: res.operatorName || 'RAKOTOARISON Rico',
-        });
+        if (active && res.operatorName) {
+          setOperatorName(res.operatorName);
+        }
       })
       .catch(() => {
-        if (!active) return;
-        setAuthState((prev) => ({ ...prev, checking: false, authenticated: false }));
+        // Default operator name remains active
       });
     return () => {
       active = false;
-      registerUnauthorizedHandler(null);
     };
   }, [verifyCertId]);
-
-  const handleLogout = useCallback(async () => {
-    try {
-      await logoutSession();
-    } catch {
-      // Ignore logout network glitch
-    }
-    setAuthState({
-      checking: false,
-      authenticated: false,
-      operatorName: 'RAKOTOARISON Rico',
-    });
-  }, []);
 
   if (verifyCertId !== null) {
     return (
@@ -289,40 +255,14 @@ export default function App() {
     );
   }
 
-  if (authState.checking) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-[#00367C] via-[#0B1F3A] to-[#00285E] flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl px-6 py-5 shadow-xl border border-slate-200 flex items-center gap-3 text-sm font-medium text-[#0B1F3A]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#003B82]" />
-          Vérification de la session sécurisée...
-        </div>
-      </div>
-    );
-  }
-
-  if (!authState.authenticated) {
-    return (
-      <LoginScreen
-        onAuthenticated={(operatorName) =>
-          setAuthState({
-            checking: false,
-            authenticated: true,
-            operatorName,
-          })
-        }
-      />
-    );
-  }
-
-  return <AppMain operatorName={authState.operatorName} onLogout={handleLogout} />;
+  return <AppMain operatorName={operatorName} />;
 }
 
 interface AppMainProps {
   operatorName: string;
-  onLogout: () => void;
 }
 
-function AppMain({ operatorName, onLogout }: AppMainProps) {
+function AppMain({ operatorName }: AppMainProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [selectedModule, setSelectedModule] = useState<ModuleCode>('TH');
   const [moduleSubMode, setModuleSubMode] = useState<'grid' | 'detail'>('grid');
@@ -1696,20 +1636,9 @@ function AppMain({ operatorName, onLogout }: AppMainProps) {
       </div>
 
       <div className="p-3.5 border-t border-slate-200 space-y-2 text-[11px] text-slate-600">
-        <div className="flex items-center justify-between gap-2">
-          <div className="truncate">
-            <div className="text-[10px] text-slate-400">Session active</div>
-            <div className="font-semibold text-[#003B82] truncate">{operatorName}</div>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            title="Déconnexion sécurisée"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded transition-colors shrink-0 cursor-pointer"
-          >
-            <LogOut className="w-3 h-3" />
-            Quitter
-          </button>
+        <div className="truncate">
+          <div className="text-[10px] text-slate-400">Responsable actif</div>
+          <div className="font-semibold text-[#003B82] truncate">{operatorName}</div>
         </div>
         <div className="text-[10px] text-slate-400">
           {programYear === 2026
@@ -1824,16 +1753,6 @@ function AppMain({ operatorName, onLogout }: AppMainProps) {
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Exporter CSV</span>
-              </button>
-              <button
-                type="button"
-                onClick={onLogout}
-                title="Déconnexion sécurisée"
-                aria-label="Déconnexion sécurisée"
-                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-600 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">Déconnexion</span>
               </button>
             </div>
           </header>
