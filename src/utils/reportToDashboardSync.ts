@@ -21,7 +21,11 @@ import {
   resolveReportSessionDates,
   updateReportWithSessionDates,
 } from './dateHelper';
-import { normalizeForComparison } from './evaluationHelper';
+import {
+  getCourseEvaluationRule,
+  normalizeForComparison,
+  parseNumericEvaluationScore,
+} from './evaluationHelper';
 
 export const REPORT_DRAFT_STORAGE_KEY = 'training_report_draft';
 export const REPORT_SYNC_ID_STORAGE_KEY = 'training_report_sync_id_v1';
@@ -231,6 +235,7 @@ export function buildDashboardEntryPayloadFromReport(
 
   const dureeHeures = calculateAutomatedSessionDuration(moduleCode, presentCount);
 
+  const evalRule = getCourseEvaluationRule(report.intitule, report.noteMax);
   const participantDetails: ParticipantDetailItem[] = (report.participants || [])
     .filter((p) => Boolean((p.nom || '').trim() || (p.matricule || '').trim()))
     .map((p) => {
@@ -246,6 +251,27 @@ export function buildDashboardEntryPayloadFromReport(
       const isPresentOverall =
         val1 === 'Présent' || (val2 !== undefined && val2 === 'Présent');
 
+      const normNom = normalizeForComparison(p.nom);
+      const normMat = normalizeForComparison(p.matricule);
+      const matchedEval = (report.evaluations || []).find((ev) => {
+        if (normMat && normalizeForComparison(ev.participantId) === normMat) return true;
+        return Boolean(normNom && normalizeForComparison(ev.nom) === normNom);
+      });
+
+      const numFinal = parseNumericEvaluationScore(matchedEval?.scoreFinal);
+      const numInitial = parseNumericEvaluationScore(matchedEval?.scoreInitial);
+      const moyenneVal = numFinal ?? numInitial ?? undefined;
+      const evalResult = matchedEval?.resultat;
+      const isEligible =
+        isPresentOverall &&
+        (evalResult
+          ? evalResult === 'Acquis'
+          : moyenneVal !== undefined
+            ? evalRule.passInclusive
+              ? moyenneVal >= evalRule.passThreshold
+              : moyenneVal >= evalRule.passThreshold
+            : true);
+
       return {
         matricule: (p.matricule || '').trim(),
         nomPrenoms: (p.nom || '').trim(),
@@ -253,6 +279,13 @@ export function buildDashboardEntryPayloadFromReport(
         statut: isPresentOverall ? 'Présent' : 'Absent',
         presenceJour1: val1,
         presenceJour2: val2,
+        noteInitiale: matchedEval?.scoreInitial,
+        noteFinale: matchedEval?.scoreFinal,
+        moyenne: moyenneVal,
+        noteMax: evalRule.noteMax,
+        seuilMinimum: evalRule.passThreshold,
+        resultatEvaluation: evalResult,
+        eligibleCertificat: isEligible,
       };
     });
 

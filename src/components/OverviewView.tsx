@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDownUp, ArrowRight, ChevronRight, Download, FileSpreadsheet, Lock, Plus, Search, Users } from 'lucide-react';
+import { ArrowDownUp, ArrowRight, ChevronRight, Download, FileSpreadsheet, Lock, Plus, Presentation, Search, Users } from 'lucide-react';
 import {
   ComputedGlobals,
   ModuleCode,
@@ -63,6 +63,7 @@ interface OverviewViewProps {
     patch: Partial<Omit<ActionPlanItem, 'id' | 'createdAt'>>,
   ) => void;
   onDeleteActionItem: (id: string) => void;
+  onExportPptx?: () => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -86,6 +87,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onAddActionItem,
   onUpdateActionItem,
   onDeleteActionItem,
+  onExportPptx,
 }) => {
   const [perimeter, setPerimeter] = useState<'recalculated' | 'source'>('recalculated');
   const [sortField, setSortField] = useState<SortField>('default');
@@ -212,29 +214,41 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             )}
           </div>
 
-          <div className="inline-flex items-center p-0.5 bg-[#E3ECF8] rounded-md">
-            <button
-              type="button"
-              onClick={() => setPerimeter('recalculated')}
-              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
-                perimeter === 'recalculated'
-                  ? 'bg-[#003B82] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-[#003B82]'
-              }`}
-            >
-              Périmètre complet ({formatNumberFR(globals.totalRealiseComplete)})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPerimeter('source')}
-              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
-                perimeter === 'source'
-                  ? 'bg-[#003B82] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-[#003B82]'
-              }`}
-            >
-              Périmètre source ({formatNumberFR(globals.totalRealiseSourceScope)})
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onExportPptx && (
+              <button
+                type="button"
+                onClick={onExportPptx}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-[#003B82] bg-white text-[#003B82] hover:bg-[#EBF2FC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Presentation className="w-3.5 h-3.5 text-[#B47B00]" />
+                Exporter le tableau de bord en PowerPoint
+              </button>
+            )}
+            <div className="inline-flex items-center p-0.5 bg-[#E3ECF8] rounded-md">
+              <button
+                type="button"
+                onClick={() => setPerimeter('recalculated')}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                  perimeter === 'recalculated'
+                    ? 'bg-[#003B82] text-white shadow-xs'
+                    : 'text-slate-700 hover:text-[#003B82]'
+                }`}
+              >
+                Périmètre complet ({formatNumberFR(globals.totalRealiseComplete)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPerimeter('source')}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                  perimeter === 'source'
+                    ? 'bg-[#003B82] text-white shadow-xs'
+                    : 'text-slate-700 hover:text-[#003B82]'
+                }`}
+              >
+                Périmètre source ({formatNumberFR(globals.totalRealiseSourceScope)})
+              </button>
+            </div>
           </div>
         </div>
 

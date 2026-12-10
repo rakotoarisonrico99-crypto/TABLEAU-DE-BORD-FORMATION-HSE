@@ -358,7 +358,10 @@ export const TrainingReportApp: React.FC<TrainingReportAppProps> = ({
         report.evaluations,
         rows,
         report.intitule,
-        report.noteMax
+        report.noteMax,
+        undefined,
+        effectiveCols,
+        report.datesAssiduiteList
       );
 
       setReport({

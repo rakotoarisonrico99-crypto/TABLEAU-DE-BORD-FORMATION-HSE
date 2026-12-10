@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { ParticipantAttendance, SatisfactionParticipant } from '../types/report';
+import { expandFonctionAbbreviation } from './fonctionFormatter';
 
 export type AttendanceStatus = 'Present' | 'Absent' | 'Retard' | 'Excusé';
 
@@ -320,7 +321,7 @@ function extractRowParticipantIdentity(
   return {
     matricule,
     nom,
-    fonction: rawFonction || rawCompany || '',
+    fonction: expandFonctionAbbreviation(rawFonction || rawCompany || ''),
   };
 }
 

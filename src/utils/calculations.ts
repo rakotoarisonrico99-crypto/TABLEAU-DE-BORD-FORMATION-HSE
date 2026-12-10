@@ -3,16 +3,21 @@ import { buildSessionAttendanceSummary } from './dateHelper';
 import {
   evaluateScoreStatus,
   formatFrenchNumber,
-  getCourseEvaluationRule,
-  getDefaultObservationForResult,
-  normalizeForComparison,
   parseNumericEvaluationScore,
 } from './evaluationHelper';
 import {
+  areEvaluationsSyncedWithPresentAttendance,
+  syncEvaluationsFromAttendance,
+} from './evaluationSync';
+import {
   calculateGlobalSatisfactionRate,
-  isGenericParticipantLabel,
   syncSatisfactionRowsFromAttendance,
 } from './satisfactionSync';
+
+export {
+  areEvaluationsSyncedWithPresentAttendance,
+  syncEvaluationsFromAttendance,
+};
 
 /**
  * Calculates evaluation statistics: pass rate, count of Acquis, and average score
@@ -85,7 +90,7 @@ export function buildAttendanceSummary(
 }
 
 /**
- * Syncs participant lists across Attendance, Evaluation, and Satisfaction,
+ * Syncs participant lists across Attendance, Evaluation (present participants only), and Satisfaction,
  * incorporating any total points/scores parsed from Excel.
  */
 export function syncParticipantsData(
@@ -94,120 +99,19 @@ export function syncParticipantsData(
   currentSatisfaction: SatisfactionParticipant[],
   courseTitle?: string,
   noteMax?: number,
-  parsedScores?: Record<string, string>
+  parsedScores?: Record<string, string>,
+  datesList?: string[],
+  fallbackDatesList?: string[]
 ) {
-  const rule = getCourseEvaluationRule(courseTitle, noteMax);
-  const defaultScoreVal = Math.min(
-    rule.noteMax,
-    Math.max(Math.ceil(rule.passThreshold + 0.5), Math.round(rule.noteMax * 0.85))
+  const syncedEvaluations = syncEvaluationsFromAttendance(
+    participants,
+    currentEvaluations,
+    datesList,
+    fallbackDatesList,
+    courseTitle,
+    noteMax,
+    parsedScores
   );
-  const defaultScoreStr = `${formatFrenchNumber(defaultScoreVal)}/${rule.noteMax}`;
-  const defaultResult = evaluateScoreStatus(defaultScoreVal, courseTitle, rule.noteMax);
-  const defaultObs = getDefaultObservationForResult(defaultResult);
-
-  const usedEvalIndices = new Set<number>();
-  const matchedEvalsByIdx: Array<EvaluationAcquis | null> = new Array(
-    participants.length
-  ).fill(null);
-
-  participants.forEach((p, idx) => {
-    const cleanMat = (p.matricule || '').trim();
-    const hasValidMat = Boolean(cleanMat && cleanMat !== '-');
-    const eIdx = (currentEvaluations || []).findIndex((e, candIdx) => {
-      if (usedEvalIndices.has(candIdx)) return false;
-      const eId = (e.participantId || '').trim();
-      if (
-        hasValidMat &&
-        eId &&
-        eId !== '-' &&
-        !/^p-\d+$/i.test(eId) &&
-        eId.toLowerCase() === cleanMat.toLowerCase()
-      ) {
-        return true;
-      }
-      if (
-        p.nom.trim() &&
-        e.nom.trim() &&
-        normalizeForComparison(e.nom) === normalizeForComparison(p.nom)
-      ) {
-        return true;
-      }
-      return false;
-    });
-    if (eIdx !== -1) {
-      usedEvalIndices.add(eIdx);
-      matchedEvalsByIdx[idx] = currentEvaluations[eIdx];
-    }
-  });
-
-  participants.forEach((p, idx) => {
-    if (matchedEvalsByIdx[idx]) return;
-    if (
-      idx < (currentEvaluations || []).length &&
-      !usedEvalIndices.has(idx) &&
-      (isGenericParticipantLabel(currentEvaluations[idx].nom) || !p.nom.trim())
-    ) {
-      usedEvalIndices.add(idx);
-      matchedEvalsByIdx[idx] = currentEvaluations[idx];
-    }
-  });
-
-  const syncedEvaluations: EvaluationAcquis[] = participants.map((p, idx) => {
-    const existing = matchedEvalsByIdx[idx];
-    const cleanMat = (p.matricule || '').trim();
-    const matOrNameScore =
-      parsedScores?.[p.nom] ||
-      parsedScores?.[cleanMat] ||
-      parsedScores?.[p.nom.trim()];
-
-    let finalScoreStr = defaultScoreStr;
-    if (matOrNameScore) {
-      if (matOrNameScore.includes('/')) {
-        finalScoreStr = matOrNameScore;
-      } else {
-        const rawNum = parseFloat(matOrNameScore.replace(',', '.'));
-        if (!isNaN(rawNum)) {
-          finalScoreStr = `${formatFrenchNumber(rawNum)}/${rule.noteMax}`;
-        }
-      }
-    }
-
-    if (existing) {
-      const activeScore = matOrNameScore ? finalScoreStr : existing.scoreFinal;
-      const nextResult = evaluateScoreStatus(
-        activeScore,
-        courseTitle,
-        rule.noteMax,
-        Boolean(existing.secondeReevaluation),
-        matOrNameScore ? finalScoreStr : existing.scoreInitial
-      );
-
-      return {
-        ...existing,
-        nom: p.nom,
-        participantId:
-          cleanMat && cleanMat !== '-'
-            ? cleanMat
-            : existing.participantId || `p-${idx + 1}`,
-        scoreInitial: matOrNameScore ? finalScoreStr : existing.scoreInitial,
-        scoreFinal: activeScore,
-        resultat: nextResult,
-        observation: matOrNameScore
-          ? getDefaultObservationForResult(nextResult)
-          : existing.observation,
-      };
-    }
-
-    const calcResult = evaluateScoreStatus(finalScoreStr, courseTitle, rule.noteMax);
-    return {
-      participantId: cleanMat && cleanMat !== '-' ? cleanMat : `p-${idx + 1}`,
-      nom: p.nom,
-      scoreInitial: finalScoreStr,
-      resultat: calcResult,
-      scoreFinal: finalScoreStr,
-      observation: getDefaultObservationForResult(calcResult),
-    };
-  });
 
   const syncedSatisfaction = syncSatisfactionRowsFromAttendance(
     participants,

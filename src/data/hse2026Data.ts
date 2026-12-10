@@ -70,6 +70,13 @@ export interface ParticipantDetailItem {
   statut: 'Présent' | 'Absent';
   presenceJour1?: string;
   presenceJour2?: string;
+  noteInitiale?: string;
+  noteFinale?: string;
+  moyenne?: number;
+  noteMax?: number;
+  seuilMinimum?: number;
+  resultatEvaluation?: string;
+  eligibleCertificat?: boolean;
 }
 
 export interface ParticipantEntry {
@@ -92,6 +99,22 @@ export interface ParticipantEntry {
   participantDetails?: ParticipantDetailItem[];
   sourceReportId?: string;
   createdAt: string;
+  responsableIntegration?: string;
+  insertedAt?: string;
+}
+
+export function formatDateTimeFR(input?: string | Date | null): string {
+  const d =
+    input instanceof Date
+      ? input
+      : input
+        ? new Date(input)
+        : new Date();
+  if (Number.isNaN(d.getTime())) {
+    return typeof input === 'string' ? input : '—';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export interface ModuleRecord {
@@ -989,7 +1012,10 @@ export function normalizeParticipantEntry(
             statut: item.statut === 'Absent' ? 'Absent' : 'Présent',
           }))
       : undefined,
+    sourceReportId: raw.sourceReportId,
     createdAt: raw.createdAt || new Date().toISOString(),
+    responsableIntegration: raw.responsableIntegration,
+    insertedAt: raw.insertedAt,
   };
 }
 

@@ -6,10 +6,15 @@ import {
   REPORT_STATUS_META,
   appendDownloadTimestampToFilename,
   formatDateFR,
+  formatDateTimeFR,
   formatNumberFR,
   getEntryReportStatus,
   getQuarterForMonth,
 } from './hse2026Data';
+import {
+  evaluateParticipantCertificateEligibility,
+  resolveExcelArchiveLocation,
+} from '../utils/sharepointLinksImporter';
 
 const MONTH_NAMES = [
   'Janvier',
@@ -317,11 +322,38 @@ function styleWorksheetXml(xml: string, spec: StyledSheetSpec): string {
   return nextXml;
 }
 
-function downloadStyledWorkbook(
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+export function triggerExcelBlobDownload(blob: Blob, downloadFileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = downloadFileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function buildStyledWorkbookResult(
   filename: string,
   specs: StyledSheetSpec[],
   activeTabIndex = 0,
-): void {
+  preserveExactFilename = false,
+): {
+  blob: Blob;
+  uint8Array: Uint8Array;
+  base64: string;
+  downloadFileName: string;
+} {
   const wb = XLSX.utils.book_new();
 
   specs.forEach((spec) => {
@@ -382,14 +414,25 @@ function downloadStyledWorkbook(
   const blob = new Blob([outBytes.slice().buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = appendDownloadTimestampToFilename(filename);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  const downloadFileName = preserveExactFilename
+    ? filename
+    : appendDownloadTimestampToFilename(filename);
+
+  return {
+    blob,
+    uint8Array: outBytes,
+    base64: uint8ArrayToBase64(outBytes),
+    downloadFileName,
+  };
+}
+
+function downloadStyledWorkbook(
+  filename: string,
+  specs: StyledSheetSpec[],
+  activeTabIndex = 0,
+): void {
+  const result = buildStyledWorkbookResult(filename, specs, activeTabIndex, false);
+  triggerExcelBlobDownload(result.blob, result.downloadFileName);
 }
 
 export function downloadHistoryExcel(rawEntries: ParticipantEntry[], year: number): void {
@@ -559,6 +602,8 @@ export function downloadHistoryExcel(rawEntries: ParticipantEntry[], year: numbe
       tauxPresence,
       statusLabel,
       getExcelRemark(e),
+      e.responsableIntegration || 'RAKOTOARISON Rico',
+      e.insertedAt || formatDateTimeFR(e.createdAt),
     ];
   });
 
@@ -577,9 +622,11 @@ export function downloadHistoryExcel(rawEntries: ParticipantEntry[], year: numbe
       'Taux de présence',
       'Status',
       'Remarques',
+      "Responsable de l'intégration",
+      "Date et heure d'insertion",
     ],
     rows: detailRows,
-    colWidths: [16, 34, 14, 17, 28, 16, 17, 11, 11, 15, 15, 68],
+    colWidths: [16, 34, 14, 17, 28, 16, 17, 11, 11, 15, 15, 58, 26, 20],
     colAligns: [
       'left',
       'left',
@@ -593,6 +640,8 @@ export function downloadHistoryExcel(rawEntries: ParticipantEntry[], year: numbe
       'center',
       'center',
       'left',
+      'left',
+      'center',
     ],
     absentsColIndex: 8,
     percentColIndex: 9,
@@ -683,11 +732,26 @@ function formatParticipantDateRange(dateDebut: string, dateFin?: string): string
   return `${dateDebut} - ${dateFin}`;
 }
 
-export function downloadParticipantsDirectoryExcel(
+export interface ParticipantsExcelPayload {
+  fileName: string;
+  subFolder: string;
+  relativePath: string;
+  blob: Blob;
+  uint8Array: Uint8Array;
+  base64: string;
+  presentCount: number;
+  eligibleCount: number;
+}
+
+function buildParticipantsDirectorySpecs(
   records: CsvParticipantRecord[],
   year: number,
-  filenameSlug = 'tous_mois',
-): void {
+  minAverageThresholdPct = 75,
+): {
+  specs: StyledSheetSpec[];
+  presentCount: number;
+  eligibleCount: number;
+} {
   // 1. Sheet: Synthèse par module
   const moduleAgg = new Map<
     string,
@@ -712,6 +776,9 @@ export function downloadParticipantsDirectoryExcel(
   const totalParticipations = records.length;
   const totalPresents = records.filter((r) => r.statutGlobal === 'Présent').length;
   const totalAbsents = records.filter((r) => r.statutGlobal === 'Absent').length;
+  const eligibleCount = records.filter(
+    (r) => evaluateParticipantCertificateEligibility(r, minAverageThresholdPct).eligible,
+  ).length;
 
   const moduleRows: (string | number)[][] = Array.from(moduleAgg.entries())
     .sort((a, b) => b[1].presents - a[1].presents)
@@ -816,9 +883,17 @@ export function downloadParticipantsDirectoryExcel(
   };
 
   // 3. Sheet: Liste des participants (active tab, exact same header & zebra color palette)
+  const hasAnyEvaluation = records.some(
+    (r) =>
+      typeof r.moyenne === 'number' ||
+      r.noteInitiale !== undefined ||
+      r.noteFinale !== undefined ||
+      Boolean(r.resultatEvaluation),
+  );
+
   const participantRows: (string | number)[][] = records.map((r) => {
     const monthLabel = `${MONTH_NAMES[r.moisNum - 1] ?? r.mois} ${year}`;
-    return [
+    const baseCols: (string | number)[] = [
       r.idSession,
       monthLabel,
       formatParticipantDateRange(r.dateDebut, r.dateFin),
@@ -831,38 +906,100 @@ export function downloadParticipantsDirectoryExcel(
       r.presenceJour2 || '—',
       r.statutGlobal,
     ];
+    if (!hasAnyEvaluation) return baseCols;
+    const elig = evaluateParticipantCertificateEligibility(r, minAverageThresholdPct);
+    const moyenneText =
+      typeof r.moyenne === 'number'
+        ? r.noteMax
+          ? `${r.moyenne}/${r.noteMax}`
+          : `${r.moyenne}%`
+        : '—';
+    const seuilText =
+      typeof r.seuilMinimum === 'number'
+        ? r.noteMax
+          ? `${r.seuilMinimum}/${r.noteMax}`
+          : `${r.seuilMinimum}%`
+        : `${minAverageThresholdPct}%`;
+    return [
+      ...baseCols,
+      r.noteInitiale ?? '—',
+      r.noteFinale ?? '—',
+      moyenneText,
+      seuilText,
+      r.resultatEvaluation || elig.badgeLabel,
+    ];
   });
 
   const listeParticipantsSpec: StyledSheetSpec = {
     name: 'Liste des participants',
-    headers: [
-      'Session',
-      'Mois',
-      'Date de formation',
-      'Module de formation',
-      'Lieu',
-      'Matricule',
-      'Nom & Prénoms',
-      'Poste / Fonction',
-      'Présence J1',
-      'Présence J2',
-      'Statut',
-    ],
+    headers: hasAnyEvaluation
+      ? [
+          'Session',
+          'Mois',
+          'Date de formation',
+          'Module de formation',
+          'Lieu',
+          'Matricule',
+          'Nom & Prénoms',
+          'Poste / Fonction',
+          'Présence J1',
+          'Présence J2',
+          'Statut',
+          'Note initiale',
+          'Note finale',
+          'Moyenne',
+          'Seuil requis',
+          'Résultat évaluation',
+        ]
+      : [
+          'Session',
+          'Mois',
+          'Date de formation',
+          'Module de formation',
+          'Lieu',
+          'Matricule',
+          'Nom & Prénoms',
+          'Poste / Fonction',
+          'Présence J1',
+          'Présence J2',
+          'Statut',
+        ],
     rows: participantRows,
-    colWidths: [11, 16, 17, 32, 28, 13, 34, 32, 13, 13, 14],
-    colAligns: [
-      'center',
-      'left',
-      'center',
-      'left',
-      'left',
-      'center',
-      'left',
-      'left',
-      'center',
-      'center',
-      'center',
-    ],
+    colWidths: hasAnyEvaluation
+      ? [11, 16, 17, 32, 28, 13, 34, 32, 13, 13, 14, 14, 14, 14, 14, 22]
+      : [11, 16, 17, 32, 28, 13, 34, 32, 13, 13, 14],
+    colAligns: hasAnyEvaluation
+      ? [
+          'center',
+          'left',
+          'center',
+          'left',
+          'left',
+          'center',
+          'left',
+          'left',
+          'center',
+          'center',
+          'center',
+          'center',
+          'center',
+          'center',
+          'center',
+          'center',
+        ]
+      : [
+          'center',
+          'left',
+          'center',
+          'left',
+          'left',
+          'center',
+          'left',
+          'left',
+          'center',
+          'center',
+          'center',
+        ],
     statusColIndex: 10,
     hasTotalRow: false,
   };
@@ -915,9 +1052,65 @@ export function downloadParticipantsDirectoryExcel(
     hasTotalRow: false,
   };
 
+  return {
+    specs: [syntheseModulesSpec, syntheseMoisSpec, listeParticipantsSpec, listeAbsentsSpec],
+    presentCount: totalPresents,
+    eligibleCount,
+  };
+}
+
+export function buildParticipantsDirectoryExcelPayload(
+  records: CsvParticipantRecord[],
+  year: number,
+  filenameSlug = 'tous_mois',
+  options?: {
+    formationLabel?: string;
+    organizeByFormationYear?: boolean;
+    minAverageThresholdPct?: number;
+  },
+): ParticipantsExcelPayload {
+  const distinctModules = Array.from(
+    new Set(records.map((r) => (r.module || '').trim()).filter(Boolean)),
+  );
+  const resolvedFormation =
+    options?.formationLabel ||
+    (distinctModules.length === 1 ? distinctModules[0] : filenameSlug || 'GLOBAL');
+
+  const location = resolveExcelArchiveLocation({
+    year,
+    formation: resolvedFormation,
+    slug: filenameSlug,
+    organizeByFormationYear: options?.organizeByFormationYear !== false,
+  });
+
+  const { specs, presentCount, eligibleCount } = buildParticipantsDirectorySpecs(
+    records,
+    year,
+    options?.minAverageThresholdPct ?? 75,
+  );
+  const built = buildStyledWorkbookResult(location.fileName, specs, 2, true);
+
+  return {
+    fileName: location.fileName,
+    subFolder: location.subFolder,
+    relativePath: location.relativePath,
+    blob: built.blob,
+    uint8Array: built.uint8Array,
+    base64: built.base64,
+    presentCount,
+    eligibleCount,
+  };
+}
+
+export function downloadParticipantsDirectoryExcel(
+  records: CsvParticipantRecord[],
+  year: number,
+  filenameSlug = 'tous_mois',
+): void {
+  const { specs } = buildParticipantsDirectorySpecs(records, year, 75);
   downloadStyledWorkbook(
     `hse_${year}_participants_${filenameSlug}.xlsx`,
-    [syntheseModulesSpec, syntheseMoisSpec, listeParticipantsSpec, listeAbsentsSpec],
+    specs,
     2, // Open directly on "Liste des participants"
   );
 }

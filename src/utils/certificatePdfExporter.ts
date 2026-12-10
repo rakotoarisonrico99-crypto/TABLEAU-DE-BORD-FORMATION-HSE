@@ -10,6 +10,7 @@ import {
   splitIntoPoints,
 } from './syllabusHelper';
 import { normalizeForComparison } from './evaluationHelper';
+import { expandFonctionAbbreviation } from './fonctionFormatter';
 
 export interface CertificateParticipant {
   numeroCertificat?: string;
@@ -22,6 +23,14 @@ export interface CertificateParticipant {
   sessionId?: string;
   moduleLabel?: string;
   statutGlobal?: string;
+  verificationUrl?: string;
+  moyenne?: number;
+  noteMax?: number;
+  seuilMinimum?: number;
+  resultatEvaluation?: string;
+  eligibleCertificat?: boolean;
+  qrCardSharepointUrl?: string;
+  sharepointCertUrl?: string;
 }
 
 export interface CertificateSyllabusData {
@@ -38,6 +47,57 @@ export interface CertificateSyllabusData {
   methodsRight: string[];
 }
 
+export interface CertificateDesignConfig {
+  navyHex: string;
+  lightBlueHex: string;
+  yellowHex: string;
+  backgroundHex: string;
+  borderStyle: 'yas_l_bars' | 'full_frame' | 'double_gold' | 'minimal';
+  borderThickness: number;
+  fontFamily: 'helvetica' | 'times' | 'courier';
+  titleFontSizePt: number;
+  nameFontSizePt: number;
+  moduleFontSizePt: number;
+  logoWidthMm: number;
+  logoOffsetXMm: number;
+  logoOffsetYMm: number;
+  nameOffsetYMm: number;
+  moduleOffsetYMm: number;
+  dateOffsetYMm: number;
+  signatureOffsetYMm: number;
+  signatureGapMm: number;
+  showWatermarkGrid: boolean;
+  showVerificationSeal: boolean;
+  customSubtitle: string;
+  footerLegalNote: string;
+}
+
+export const DEFAULT_CERTIFICATE_DESIGN: CertificateDesignConfig = {
+  navyHex: '#00367C',
+  lightBlueHex: '#5E99D1',
+  yellowHex: '#FFD100',
+  backgroundHex: '#FFFFFF',
+  borderStyle: 'yas_l_bars',
+  borderThickness: 1.55,
+  fontFamily: 'helvetica',
+  titleFontSizePt: 22,
+  nameFontSizePt: 20,
+  moduleFontSizePt: 18.5,
+  logoWidthMm: 24.5,
+  logoOffsetXMm: 0,
+  logoOffsetYMm: 0,
+  nameOffsetYMm: 0,
+  moduleOffsetYMm: 0,
+  dateOffsetYMm: 0,
+  signatureOffsetYMm: 0,
+  signatureGapMm: 0,
+  showWatermarkGrid: false,
+  showVerificationSeal: false,
+  customSubtitle: 'pour sa participation réussie à la session de formation',
+  footerLegalNote:
+    '*Sous réserve du maintien des compétences et des recyclages prévus par Yas Madagascar',
+};
+
 export const CERTIFICATE_COLORS = {
   navyHex: '#00367C',
   navyRgb: [0, 54, 124] as const,
@@ -49,7 +109,7 @@ export const CERTIFICATE_COLORS = {
   badgeSlateRgb: [74, 107, 148] as const,
 };
 
-const MODULE_CODE_TO_SYLLABUS: Record<string, string> = {
+export const MODULE_CODE_TO_SYLLABUS: Record<string, string> = {
   TH: 'Travail en hauteur et protection contre les chutes',
   OPSH: 'Opération et sauvetage en hauteur',
   OPLC: 'Opération et levage avec cordage',
@@ -130,7 +190,12 @@ function sanitizePdfText(str?: string): string {
 export function findSyllabusForCertificate(
   moduleCode?: ModuleCode | string,
   moduleTitle?: string,
+  explicitSyllabusTitle?: string,
 ): SyllabusItem | undefined {
+  if (explicitSyllabusTitle) {
+    const byExplicit = findSyllabusByTitle(explicitSyllabusTitle);
+    if (byExplicit) return byExplicit;
+  }
   if (moduleCode && MODULE_CODE_TO_SYLLABUS[moduleCode]) {
     const byCode = findSyllabusByTitle(MODULE_CODE_TO_SYLLABUS[moduleCode]);
     if (byCode) return byCode;
@@ -168,9 +233,11 @@ function shortenPoint(raw: string, maxLen = 46): string {
   const cut = capped.slice(0, maxLen);
   const lastSpace = cut.lastIndexOf(' ');
   let result = (lastSpace > 20 ? cut.slice(0, lastSpace) : cut).trim();
-  // Avoid cutting right after a dangling French preposition/article/conjunction
   result = result
-    .replace(/\s+(?:de|du|des|d'|et|ou|à|au|aux|en|sur|pour|par|avec|dans|les|la|le|un|une|vs|à partir|en cas)$/i, '')
+    .replace(
+      /\s+(?:de|du|des|d'|et|ou|à|au|aux|en|sur|pour|par|avec|dans|les|la|le|un|une|vs|à partir|en cas)$/i,
+      '',
+    )
     .trim();
   return result;
 }
@@ -240,6 +307,13 @@ const SYLLABUS_OBJECTIVES_MAP: Record<string, string[]> = {
 };
 
 function buildObjectivesList(syllabus?: SyllabusItem, moduleCode?: string): string[] {
+  if (syllabus?.Objectifs) {
+    const parsed = parseObjectiveItems(syllabus.Objectifs);
+    if (parsed.length >= 3) {
+      return parsed.slice(0, 5).map((p) => shortenPoint(p, 68));
+    }
+  }
+
   if (syllabus?.Formation) {
     const mapped = SYLLABUS_OBJECTIVES_MAP[normalizeForComparison(syllabus.Formation)];
     if (mapped && mapped.length > 0) {
@@ -263,12 +337,6 @@ function buildObjectivesList(syllabus?: SyllabusItem, moduleCode?: string): stri
     ];
   }
 
-  const parsed = parseObjectiveItems(syllabus.Objectifs);
-  if (parsed.length >= 3) {
-    return parsed.slice(0, 5).map((p) => shortenPoint(p, 68));
-  }
-
-  // Split narrative objective sentence into clean actionable clauses
   const raw = syllabus.Objectifs
     .replace(
       /^À l['’]issue de (?:cette |la )?formation,\s*(?:le|chaque) (?:participant|collaborateur) (?:saura|sera capable de|pourra|maîtrisera)\s*/i,
@@ -443,11 +511,27 @@ function buildProgramColumns(
   syllabus?: SyllabusItem,
   moduleCode?: string,
 ): { left: string[]; right: string[] } {
+  if (syllabus?.sessionTheoriqueModules && syllabus.sessionTheoriqueModules.length > 0) {
+    const theoItems = syllabus.sessionTheoriqueModules
+      .map((m) => (m.titre ? shortenPoint(m.titre, 43) : ''))
+      .filter(Boolean);
+    const pracItems: string[] = [];
+    if (syllabus.sessionPratiqueModules && syllabus.sessionPratiqueModules.length > 0) {
+      syllabus.sessionPratiqueModules.forEach((m) => {
+        if (m.titre) pracItems.push(shortenPoint(m.titre, 43));
+      });
+    }
+    const combined = [...theoItems, ...pracItems];
+    if (combined.length >= 4) {
+      const capped = combined.slice(0, 10);
+      const mid = Math.ceil(capped.length / 2);
+      return { left: capped.slice(0, mid), right: capped.slice(mid) };
+    }
+  }
+
   if (syllabus?.Formation) {
     const mapped = SYLLABUS_PROGRAM_MAP[normalizeForComparison(syllabus.Formation)];
-    if (mapped) {
-      return mapped;
-    }
+    if (mapped) return mapped;
   }
 
   if (moduleCode === 'TH') {
@@ -457,23 +541,14 @@ function buildProgramColumns(
   }
 
   const theoItems: string[] = [];
-  if (syllabus?.sessionTheoriqueModules && syllabus.sessionTheoriqueModules.length > 0) {
-    syllabus.sessionTheoriqueModules.forEach((m) => {
-      if (m.titre) theoItems.push(shortenPoint(m.titre, 43));
-    });
-  } else if (syllabus?.['Programme théorique']) {
+  if (syllabus?.['Programme théorique']) {
     splitIntoPoints(syllabus['Programme théorique']).forEach((pt) => {
       theoItems.push(shortenPoint(pt, 43));
     });
   }
 
   const pracItems: string[] = [];
-  if (syllabus?.sessionPratiqueModules && syllabus.sessionPratiqueModules.length > 0) {
-    syllabus.sessionPratiqueModules.forEach((m) => {
-      if (m.titre) pracItems.push(shortenPoint(m.titre, 43));
-      (m.points || []).forEach((p) => pracItems.push(shortenPoint(p, 43)));
-    });
-  } else if (syllabus?.['Programme pratique'] && !hasNoPracticalSession(syllabus['Programme pratique'])) {
+  if (syllabus?.['Programme pratique'] && !hasNoPracticalSession(syllabus['Programme pratique'])) {
     splitIntoPoints(syllabus['Programme pratique']).forEach((pt) => {
       pracItems.push(shortenPoint(pt, 43));
     });
@@ -497,22 +572,22 @@ function buildProgramColumns(
 
   const capped = combined.slice(0, 10);
   const mid = Math.ceil(capped.length / 2);
-  return {
-    left: capped.slice(0, mid),
-    right: capped.slice(mid),
-  };
+  return { left: capped.slice(0, mid), right: capped.slice(mid) };
 }
 
 export function resolveCertificateSyllabusData(
   moduleCode?: ModuleCode | string,
   moduleTitle?: string,
+  explicitSyllabusTitle?: string,
 ): CertificateSyllabusData {
-  const syllabus = findSyllabusForCertificate(moduleCode, moduleTitle);
+  const syllabus = findSyllabusForCertificate(moduleCode, moduleTitle, explicitSyllabusTitle);
   const hasPractical = syllabus ? !hasNoPracticalSession(syllabus['Programme pratique']) : true;
 
   const displayTitle =
+    (moduleTitle && moduleTitle.trim() ? moduleTitle.trim().toUpperCase() : '') ||
     (moduleCode && MODULE_CODE_TO_DISPLAY_TITLE[moduleCode]) ||
-    (moduleTitle ? moduleTitle.toUpperCase() : syllabus?.Formation.toUpperCase() || 'TRAVAIL EN HAUTEUR');
+    syllabus?.Formation.toUpperCase() ||
+    'TRAVAIL EN HAUTEUR';
 
   const validStr = syllabus?.["Validité de l'attestation"] || '2 ans';
   const validMatch = /(\d+)/.exec(validStr);
@@ -563,6 +638,7 @@ export function buildCertificateDateInfo(
   validityYears: number,
 ): {
   sentence: string;
+  dateFormationLabel: string;
   dateDelivrance: string;
   dateValidite: string;
 } {
@@ -571,27 +647,32 @@ export function buildCertificateDateInfo(
   const cleanLieu = (lieuText || 'Yas Madagascar').trim();
 
   let sentence = '';
+  let dateFormationLabel = d1;
   let refDate = d1;
 
   if (d2 && d2 !== d1) {
-    sentence = `Effectuée du ${d1}  au ${d2} au sein de ${cleanLieu}.`;
+    sentence = `Effectuée du ${d1} au ${d2} au sein de ${cleanLieu}.`;
+    dateFormationLabel = `Du ${d1} au ${d2}`;
     refDate = d2;
   } else if (/^\d{4}$/.test(d1)) {
     sentence = `Effectuée en ${d1} au sein de ${cleanLieu}.`;
+    dateFormationLabel = d1;
     refDate = `31/12/${d1}`;
   } else if (/du\s+.+\s+au\s+/i.test(d1)) {
     const cleanRange = d1.replace(/^du\s+/i, '').trim();
     sentence = `Effectuée du ${cleanRange} au sein de ${cleanLieu}.`;
+    dateFormationLabel = `Du ${cleanRange}`;
     const lastDateMatch = /(\d{2}\/\d{2}\/\d{4})\s*$/.exec(cleanRange);
     refDate = lastDateMatch ? lastDateMatch[1] : '16/10/2026';
   } else {
     sentence = `Effectuée le ${d1} au sein de ${cleanLieu}.`;
+    dateFormationLabel = d1;
   }
 
   const dateDelivrance = /^\d{2}\/\d{2}\/\d{4}$/.test(refDate) ? refDate : '16/10/2026';
   const dateValidite = addYearsToFrenchDate(dateDelivrance, validityYears) || '16/10/2028';
 
-  return { sentence, dateDelivrance, dateValidite };
+  return { sentence, dateFormationLabel, dateDelivrance, dateValidite };
 }
 
 export type CertificateQrMode = 'text' | 'url';
@@ -602,55 +683,92 @@ export function isPrivatePreviewOrigin(): boolean {
   return host.startsWith('ais-dev-') || host.startsWith('ais-pre-');
 }
 
+export function buildLocalFallbackCertId(
+  participant: CertificateParticipant,
+  dateDelivrance: string,
+): string {
+  const raw = `${participant.matricule || '0'}-${participant.nomPrenoms}-${dateDelivrance}`;
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i += 1) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `YAS-HSE-${(h >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
+}
+
+export function validateManualVerificationUrl(raw?: string): {
+  valid: boolean;
+  trimmed: string;
+  error?: string;
+} {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      trimmed: '',
+      error: 'Veuillez saisir le « LIEN URL DE VÉRIFICATION DU CERTIFICAT ».',
+    };
+  }
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') {
+      return {
+        valid: false,
+        trimmed,
+        error: 'L’adresse URL doit commencer par https:// ou http://.',
+      };
+    }
+    if (!u.hostname) {
+      return {
+        valid: false,
+        trimmed,
+        error: 'Nom de domaine manquant dans l’URL saisie.',
+      };
+    }
+    // Preserve exact admin string verbatim
+    return { valid: true, trimmed };
+  } catch {
+    return {
+      valid: false,
+      trimmed,
+      error: 'Format d’URL invalide (exemple : https://votre-domaine.mg/verify?c=...)',
+    };
+  }
+}
+
 export function buildCertificateQrPayload(
   participant: CertificateParticipant,
   dateDelivrance: string,
-  dateExpiration: string,
-  moduleDisplayTitle?: string,
-  numeroCertificat?: string,
+  _dateExpiration: string,
+  _moduleDisplayTitle?: string,
+  _numeroCertificat?: string,
   options?: {
     mode?: CertificateQrMode;
     publicBaseUrl?: string;
+    certId?: string;
+    manualVerificationUrl?: string;
+    requireManualUrl?: boolean;
   },
 ): string {
+  // Always use the exact manually entered verification URL verbatim if provided (§1, §2)
+  const manual = (options?.manualVerificationUrl ?? participant.verificationUrl ?? '').trim();
+  if (manual) {
+    return manual;
+  }
+  if (options?.requireManualUrl) {
+    return '';
+  }
+
   const customBase = (options?.publicBaseUrl || '').trim().replace(/\/+$/, '');
-  const resolvedMode: CertificateQrMode =
-    options?.mode ?? (customBase || !isPrivatePreviewOrigin() ? 'url' : 'text');
+  const baseUrl =
+    customBase ||
+    (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '');
+  const certId = (options?.certId || buildLocalFallbackCertId(participant, dateDelivrance)).trim();
 
-  if (resolvedMode === 'url') {
-    const baseUrl =
-      customBase ||
-      (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '');
-    if (baseUrl) {
-      const params = new URLSearchParams();
-      params.set('n', (participant.nomPrenoms || 'Participant').trim());
-      params.set('m', (participant.matricule || 'Non renseigné').trim());
-      if (moduleDisplayTitle) {
-        params.set('f', moduleDisplayTitle.trim());
-      }
-      params.set('d', dateDelivrance);
-      params.set('e', dateExpiration);
-      if (numeroCertificat?.trim()) {
-        params.set('num', numeroCertificat.trim());
-      }
-      return `${baseUrl}/verify?${params.toString()}`;
-    }
+  if (baseUrl) {
+    return `${baseUrl}/verify?c=${encodeURIComponent(certId)}`;
   }
-
-  const lines = [
-    'YAS MADAGASCAR · ATTESTATION DE FORMATION HSE',
-    `Nom : ${(participant.nomPrenoms || 'Participant').trim()}`,
-    `Matricule : ${(participant.matricule || 'Non renseigné').trim()}`,
-  ];
-  if (moduleDisplayTitle) {
-    lines.push(`Formation : ${moduleDisplayTitle.trim()}`);
-  }
-  lines.push(`Date de délivrance : ${dateDelivrance}`);
-  lines.push(`Date d'expiration : ${dateExpiration}`);
-  if (numeroCertificat?.trim()) {
-    lines.push(`N° Certificat : ${numeroCertificat.trim()}`);
-  }
-  return lines.join('\n');
+  return `/verify?c=${encodeURIComponent(certId)}`;
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement | null> {
@@ -691,7 +809,13 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
-export async function generateCertificateQrDataUrl(payload: string): Promise<string | null> {
+export async function generateCertificateQrDataUrl(
+  payload: string,
+  design?: Partial<CertificateDesignConfig>,
+): Promise<string | null> {
+  const navyColor = design?.navyHex || CERTIFICATE_COLORS.navyHex;
+  const yellowColor = design?.yellowHex || CERTIFICATE_COLORS.yellowHex;
+
   try {
     if (typeof document === 'undefined') {
       return await QRCode.toDataURL(payload, {
@@ -699,7 +823,7 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
         margin: 2,
         errorCorrectionLevel: 'H',
         color: {
-          dark: CERTIFICATE_COLORS.navyHex,
+          dark: navyColor,
           light: '#FFFFFF',
         },
       });
@@ -707,7 +831,7 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
 
     const qr = QRCode.create(payload, { errorCorrectionLevel: 'H' });
     const count = qr.modules.size;
-    const size = 380;
+    const size = 400;
     const quietZone = 2.4;
     const cellSize = size / (count + quietZone * 2);
     const offset = quietZone * cellSize;
@@ -718,18 +842,15 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    // White background
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle YAS Yellow border around outer quiet zone
-    ctx.strokeStyle = CERTIFICATE_COLORS.yellowHex;
+    ctx.strokeStyle = yellowColor;
     ctx.lineWidth = 4;
     drawRoundedRectPath(ctx, 2, 2, size - 4, size - 4, 14);
     ctx.stroke();
 
-    // Draw QR modules in YAS Navy Blue
-    ctx.fillStyle = CERTIFICATE_COLORS.navyHex;
+    ctx.fillStyle = navyColor;
     for (let r = 0; r < count; r += 1) {
       for (let c = 0; c < count; c += 1) {
         if (qr.modules.get(r, c)) {
@@ -740,7 +861,6 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
       }
     }
 
-    // Center YAS Logo inside crisp white badge with YAS Yellow ring
     const logoImg = await loadImageElement('/assets/aistudio/image_e9907d29.png');
     if (logoImg) {
       const badgeW = Math.round(size * 0.25);
@@ -752,7 +872,7 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
       drawRoundedRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 12);
       ctx.fill();
 
-      ctx.strokeStyle = CERTIFICATE_COLORS.yellowHex;
+      ctx.strokeStyle = yellowColor;
       ctx.lineWidth = 3;
       drawRoundedRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 12);
       ctx.stroke();
@@ -767,13 +887,7 @@ export async function generateCertificateQrDataUrl(payload: string): Promise<str
         drawH = maxLogoH;
         drawW = drawH * ratio;
       }
-      ctx.drawImage(
-        logoImg,
-        (size - drawW) / 2,
-        (size - drawH) / 2,
-        drawW,
-        drawH,
-      );
+      ctx.drawImage(logoImg, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
     }
 
     return canvas.toDataURL('image/png');
@@ -794,117 +908,38 @@ export function splitParticipantDisplayName(fullName: string): string[] {
   return [trimmed];
 }
 
-interface LoadedImageInfo {
-  dataUrl: string;
-  width: number;
-  height: number;
+function getCanvasFontFamily(fontFamily: CertificateDesignConfig['fontFamily']): string {
+  if (fontFamily === 'times') return 'Georgia, "Times New Roman", serif';
+  if (fontFamily === 'courier') return '"Courier New", Courier, monospace';
+  return 'Helvetica, Arial, sans-serif';
 }
 
-function loadPublicImageBase64(src: string): Promise<LoadedImageInfo | null> {
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined') return resolve(null);
-    const timer = setTimeout(() => resolve(null), 1500);
-    const img = new Image();
-    img.onload = () => {
-      clearTimeout(timer);
-      try {
-        const w = img.naturalWidth || 100;
-        const h = img.naturalHeight || 100;
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve({ dataUrl: canvas.toDataURL('image/png'), width: w, height: h });
-          return;
-        }
-      } catch (e) {
-        console.warn('Cannot convert image to canvas:', src, e);
-      }
-      resolve(null);
-    };
-    img.onerror = () => {
-      clearTimeout(timer);
-      resolve(null);
-    };
-    img.src = src;
-  });
-}
-
-function drawTargetIcon(doc: jsPDF, cx: number, cy: number): void {
-  const [r, g, b] = CERTIFICATE_COLORS.yellowRgb;
-  doc.setDrawColor(r, g, b);
-  doc.setLineWidth(0.35);
-  doc.circle(cx, cy, 4.3, 'S');
-  doc.circle(cx, cy, 2.8, 'S');
-  doc.circle(cx, cy, 1.3, 'S');
-  doc.line(cx + 0.5, cy - 0.5, cx + 4.2, cy - 4.2);
-  doc.line(cx + 3.0, cy - 4.2, cx + 4.2, cy - 4.2);
-  doc.line(cx + 4.2, cy - 3.0, cx + 4.2, cy - 4.2);
-}
-
-function drawProgramIcon(doc: jsPDF, cx: number, cy: number): void {
-  const [r, g, b] = CERTIFICATE_COLORS.yellowRgb;
-  doc.setDrawColor(r, g, b);
-  doc.setLineWidth(0.35);
-  doc.circle(cx, cy, 4.3, 'S');
-  doc.rect(cx - 2.0, cy - 2.2, 3.6, 4.4, 'S');
-  doc.line(cx - 1.2, cy - 0.9, cx + 0.8, cy - 0.9);
-  doc.line(cx - 1.2, cy + 0.1, cx + 0.4, cy + 0.1);
-  doc.line(cx - 1.2, cy + 1.1, cx + 0.2, cy + 1.1);
-  doc.line(cx + 0.8, cy + 0.5, cx + 2.6, cy - 1.3);
-}
-
-function drawCheckCircleIcon(
-  doc: jsPDF,
-  cx: number,
-  cy: number,
-  radius: number,
-  rgb: readonly [number, number, number],
-): void {
-  doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
-  doc.setLineWidth(0.38);
-  doc.circle(cx, cy, radius, 'S');
-  doc.line(cx - radius * 0.42, cy + 0.1, cx - radius * 0.1, cy + radius * 0.38);
-  doc.line(cx - radius * 0.1, cy + radius * 0.38, cx + radius * 0.48, cy - radius * 0.34);
-}
-
-function drawMethodsIcon(doc: jsPDF, cx: number, cy: number): void {
-  const [r, g, b] = CERTIFICATE_COLORS.yellowRgb;
-  doc.setDrawColor(r, g, b);
-  doc.setLineWidth(0.35);
-  doc.circle(cx, cy, 4.3, 'S');
-  // Two small people silhouettes
-  doc.circle(cx - 1.1, cy - 1.0, 0.9, 'S');
-  doc.circle(cx + 1.1, cy - 0.8, 0.8, 'S');
-  doc.ellipse(cx - 1.1, cy + 1.6, 1.5, 1.1, 'S');
-  doc.ellipse(cx + 1.1, cy + 1.6, 1.3, 0.9, 'S');
-}
-
-function drawSingleLineBullet(
-  doc: jsPDF,
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
   text: string,
-  x: number,
-  y: number,
   maxWidth: number,
-  baseFontSize = 8.4,
-): void {
-  const line = sanitizePdfText(`•  ${text}`);
-  let fontSize = baseFontSize;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(fontSize);
-  while (doc.getTextWidth(line) > maxWidth && fontSize > 6.8) {
-    fontSize = Number((fontSize - 0.25).toFixed(2));
-    doc.setFontSize(fontSize);
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [''];
+  const lines: string[] = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i += 1) {
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
   }
-  doc.text(line, x, y);
-  doc.setFontSize(baseFontSize);
+  lines.push(current);
+  return lines;
 }
 
 export interface GenerateCertificateOptions {
   moduleCode?: ModuleCode | string;
   moduleTitle: string;
+  explicitSyllabusTitle?: string;
   dureeText?: string;
   dateDebut?: string;
   dateFin?: string;
@@ -912,13 +947,563 @@ export interface GenerateCertificateOptions {
   numeroCertificat?: string;
   qrMode?: CertificateQrMode;
   publicBaseUrl?: string;
+  certId?: string;
+  fingerprint?: string;
+  manualVerificationUrl?: string;
+  requireManualUrl?: boolean;
+  design?: CertificateDesignConfig;
+}
+
+function drawCanvasBorder(
+  ctx: CanvasRenderingContext2D,
+  mm: (val: number) => number,
+  design: CertificateDesignConfig,
+): void {
+  const W = 210;
+  const H = 297;
+  ctx.strokeStyle = design.yellowHex;
+  ctx.lineWidth = mm(design.borderThickness);
+  ctx.lineCap = 'square';
+
+  if (design.borderStyle === 'yas_l_bars') {
+    ctx.beginPath();
+    ctx.moveTo(mm(5.5), mm(4));
+    ctx.lineTo(mm(78), mm(4));
+    ctx.moveTo(mm(5.5), mm(3.2));
+    ctx.lineTo(mm(5.5), mm(76.5));
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(mm(132), mm(H - 6));
+    ctx.lineTo(mm(W - 5.5), mm(H - 6));
+    ctx.moveTo(mm(W - 5.5), mm(H - 79));
+    ctx.lineTo(mm(W - 5.5), mm(H - 5.2));
+    ctx.stroke();
+  } else if (design.borderStyle === 'full_frame') {
+    ctx.strokeRect(mm(6), mm(6), mm(W - 12), mm(H - 12));
+  } else if (design.borderStyle === 'double_gold') {
+    ctx.strokeRect(mm(5.5), mm(5.5), mm(W - 11), mm(H - 11));
+    ctx.strokeStyle = design.navyHex;
+    ctx.lineWidth = mm(0.45);
+    ctx.strokeRect(mm(8.5), mm(8.5), mm(W - 17), mm(H - 17));
+  }
+}
+
+function drawCanvasWatermark(
+  ctx: CanvasRenderingContext2D,
+  mm: (val: number) => number,
+  design: CertificateDesignConfig,
+): void {
+  if (!design.showWatermarkGrid) return;
+  ctx.save();
+  ctx.globalAlpha = 0.045;
+  ctx.fillStyle = design.navyHex;
+  ctx.font = `bold ${mm(7)}px ${getCanvasFontFamily(design.fontFamily)}`;
+  ctx.translate(mm(105), mm(148.5));
+  ctx.rotate(-Math.PI / 5);
+  for (let row = -6; row <= 6; row += 1) {
+    for (let col = -3; col <= 3; col += 1) {
+      ctx.fillText('YAS MADAGASCAR · QHSSES', col * mm(75), row * mm(32));
+    }
+  }
+  ctx.restore();
+}
+
+function drawCanvasTargetIcon(
+  ctx: CanvasRenderingContext2D,
+  mm: (v: number) => number,
+  cx: number,
+  cy: number,
+  yellowHex: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = yellowHex;
+  ctx.lineWidth = mm(0.38);
+  [4.3, 2.8, 1.3].forEach((r) => {
+    ctx.beginPath();
+    ctx.arc(mm(cx), mm(cy), mm(r), 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.moveTo(mm(cx + 0.5), mm(cy - 0.5));
+  ctx.lineTo(mm(cx + 4.2), mm(cy - 4.2));
+  ctx.moveTo(mm(cx + 3.0), mm(cy - 4.2));
+  ctx.lineTo(mm(cx + 4.2), mm(cy - 4.2));
+  ctx.lineTo(mm(cx + 4.2), mm(cy - 3.0));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCanvasProgramIcon(
+  ctx: CanvasRenderingContext2D,
+  mm: (v: number) => number,
+  cx: number,
+  cy: number,
+  yellowHex: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = yellowHex;
+  ctx.lineWidth = mm(0.38);
+  ctx.beginPath();
+  ctx.arc(mm(cx), mm(cy), mm(4.3), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(mm(cx - 2.0), mm(cy - 2.2), mm(3.6), mm(4.4));
+  ctx.beginPath();
+  ctx.moveTo(mm(cx - 1.2), mm(cy - 0.9));
+  ctx.lineTo(mm(cx + 0.8), mm(cy - 0.9));
+  ctx.moveTo(mm(cx - 1.2), mm(cy + 0.1));
+  ctx.lineTo(mm(cx + 0.4), mm(cy + 0.1));
+  ctx.moveTo(mm(cx - 1.2), mm(cy + 1.1));
+  ctx.lineTo(mm(cx + 0.2), mm(cy + 1.1));
+  ctx.moveTo(mm(cx + 0.8), mm(cy + 0.5));
+  ctx.lineTo(mm(cx + 2.6), mm(cy - 1.3));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCanvasCheckIcon(
+  ctx: CanvasRenderingContext2D,
+  mm: (v: number) => number,
+  cx: number,
+  cy: number,
+  r: number,
+  colorHex: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = mm(0.4);
+  ctx.beginPath();
+  ctx.arc(mm(cx), mm(cy), mm(r), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mm(cx - r * 0.42), mm(cy + 0.1));
+  ctx.lineTo(mm(cx - r * 0.1), mm(cy + r * 0.38));
+  ctx.lineTo(mm(cx + r * 0.48), mm(cy - r * 0.34));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCanvasMethodsIcon(
+  ctx: CanvasRenderingContext2D,
+  mm: (v: number) => number,
+  cx: number,
+  cy: number,
+  yellowHex: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = yellowHex;
+  ctx.lineWidth = mm(0.38);
+  ctx.beginPath();
+  ctx.arc(mm(cx), mm(cy), mm(4.3), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(mm(cx - 1.1), mm(cy - 1.0), mm(0.9), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(mm(cx + 1.1), mm(cy - 0.8), mm(0.8), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(mm(cx - 1.1), mm(cy + 1.6), mm(1.5), mm(1.1), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(mm(cx + 1.1), mm(cy + 1.6), mm(1.3), mm(0.9), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCanvasSingleLineBullet(
+  ctx: CanvasRenderingContext2D,
+  mm: (v: number) => number,
+  pt: (v: number) => number,
+  fontFamilyCss: string,
+  text: string,
+  xMm: number,
+  yMm: number,
+  maxWidthMm: number,
+  baseFontPt = 8.4,
+): void {
+  const line = `•  ${text}`;
+  let fontPt = baseFontPt;
+  ctx.font = `normal ${pt(fontPt)}px ${fontFamilyCss}`;
+  while (ctx.measureText(line).width > mm(maxWidthMm) && fontPt > 6.6) {
+    fontPt = Number((fontPt - 0.25).toFixed(2));
+    ctx.font = `normal ${pt(fontPt)}px ${fontFamilyCss}`;
+  }
+  ctx.fillText(line, mm(xMm), mm(yMm));
+}
+
+async function renderFlattenedPage1Canvas(
+  participant: CertificateParticipant,
+  syllabusData: CertificateSyllabusData,
+  dateInfo: ReturnType<typeof buildCertificateDateInfo>,
+  numeroText: string,
+  certId: string,
+  design: CertificateDesignConfig,
+  logoImg: HTMLImageElement | null,
+  sigNatachaImg: HTMLImageElement | null,
+  sigRicoImg: HTMLImageElement | null,
+  qrImg: HTMLImageElement | null,
+): Promise<string> {
+  // 200 DPI A4 Portrait (210mm x 297mm -> 1654 x 2339 px)
+  const canvas = document.createElement('canvas');
+  canvas.width = 1654;
+  canvas.height = 2339;
+  const ctx = canvas.getContext('2d')!;
+  const scale = canvas.width / 210; // px per mm
+  const mm = (v: number) => v * scale;
+  const pt = (p: number) => p * 0.352778 * scale;
+  const fontFamilyCss = getCanvasFontFamily(design.fontFamily);
+  const W = 210;
+  const H = 297;
+
+  // Background
+  ctx.fillStyle = design.backgroundHex || '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawCanvasWatermark(ctx, mm, design);
+  drawCanvasBorder(ctx, mm, design);
+
+  // Top-right N°:
+  ctx.fillStyle = design.navyHex;
+  ctx.font = `normal ${pt(10)}px ${fontFamilyCss}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(numeroText ? `N°: ${numeroText}` : 'N°:', mm(W - 22), mm(14));
+
+  // Logo top center with custom size/offset
+  if (logoImg) {
+    const logoW = design.logoWidthMm;
+    const ratio = (logoImg.naturalHeight || 125) / (logoImg.naturalWidth || 138);
+    const logoH = logoW * ratio;
+    const lx = (W - logoW) / 2 + design.logoOffsetXMm;
+    const ly = 13.5 + design.logoOffsetYMm;
+    ctx.drawImage(logoImg, mm(lx), mm(ly), mm(logoW), mm(logoH));
+  }
+
+  // Title: ATTESTATION DE FORMATION
+  ctx.fillStyle = design.navyHex;
+  ctx.textAlign = 'center';
+  ctx.font = `italic bold ${pt(design.titleFontSizePt)}px ${fontFamilyCss}`;
+  ctx.fillText('ATTESTATION DE FORMATION', mm(W / 2), mm(52));
+
+  // attribuée à
+  ctx.font = `bold ${pt(10)}px ${fontFamilyCss}`;
+  ctx.fillText('attribuée à', mm(W / 2), mm(69));
+
+  // Participant Name
+  const nameLines = splitParticipantDisplayName(participant.nomPrenoms || 'Participant');
+  const nameStartY = (nameLines.length > 1 ? 91 : 96) + design.nameOffsetYMm;
+  ctx.font = `italic bold ${pt(design.nameFontSizePt)}px ${fontFamilyCss}`;
+  nameLines.forEach((line, idx) => {
+    ctx.fillText(line, mm(W / 2), mm(nameStartY + idx * 9.5));
+  });
+
+  // Underline
+  const underlineY = nameStartY + (nameLines.length - 1) * 9.5 + 4;
+  ctx.strokeStyle = design.navyHex;
+  ctx.lineWidth = mm(0.45);
+  ctx.beginPath();
+  ctx.moveTo(mm(39.5), mm(underlineY));
+  ctx.lineTo(mm(W - 39.5), mm(underlineY));
+  ctx.stroke();
+
+  // Fonction (expanded abbreviations!)
+  const expandedFonction = expandFonctionAbbreviation(
+    participant.fonction || 'Collaborateur Yas Madagascar',
+  );
+  ctx.font = `bold ${pt(10.5)}px ${fontFamilyCss}`;
+  ctx.fillText(
+    `Fonction : ${expandedFonction || 'Collaborateur Yas Madagascar'}`,
+    mm(W / 2),
+    mm(125 + design.nameOffsetYMm),
+  );
+
+  // Subtitle
+  ctx.font = `bold ${pt(9.5)}px ${fontFamilyCss}`;
+  ctx.fillText(
+    design.customSubtitle || 'pour sa participation réussie à la session de formation',
+    mm(W / 2),
+    mm(158 + design.moduleOffsetYMm),
+  );
+
+  // Module Name
+  ctx.fillStyle = design.lightBlueHex;
+  ctx.font = `italic bold ${pt(design.moduleFontSizePt)}px ${fontFamilyCss}`;
+  const modLines = wrapCanvasText(ctx, syllabusData.displayTitle, mm(174));
+  const modStartY = (modLines.length > 1 ? 168 : 171.5) + design.moduleOffsetYMm;
+  modLines.forEach((line, idx) => {
+    ctx.fillText(line, mm(W / 2), mm(modStartY + idx * 8));
+  });
+
+  // Date & Location sentence
+  const dateSentenceY =
+    modStartY + (modLines.length - 1) * 8 + 12 + design.dateOffsetYMm;
+  ctx.fillStyle = design.navyHex;
+  ctx.font = `bold ${pt(9.5)}px ${fontFamilyCss}`;
+  ctx.fillText(dateInfo.sentence, mm(W / 2), mm(dateSentenceY));
+
+  // Signatures section
+  const sigLineY = 229 + design.signatureOffsetYMm;
+  const leftCenterX = Math.max(38, 63 - design.signatureGapMm / 2);
+  const rightCenterX = Math.min(172, 147 + design.signatureGapMm / 2);
+
+  if (sigNatachaImg) {
+    const sigW = 62;
+    const sigH = sigW * ((sigNatachaImg.naturalHeight || 80) / (sigNatachaImg.naturalWidth || 220));
+    ctx.drawImage(
+      sigNatachaImg,
+      mm(leftCenterX - sigW / 2),
+      mm(sigLineY - sigH - 2),
+      mm(sigW),
+      mm(sigH),
+    );
+  }
+  if (sigRicoImg) {
+    const sigW = 54;
+    const sigH = sigW * ((sigRicoImg.naturalHeight || 80) / (sigRicoImg.naturalWidth || 200));
+    ctx.drawImage(
+      sigRicoImg,
+      mm(rightCenterX - sigW / 2),
+      mm(sigLineY - sigH - 2),
+      mm(sigW),
+      mm(sigH),
+    );
+  }
+
+  ctx.strokeStyle = design.navyHex;
+  ctx.lineWidth = mm(0.42);
+  ctx.beginPath();
+  ctx.moveTo(mm(leftCenterX - 34), mm(sigLineY));
+  ctx.lineTo(mm(leftCenterX + 34), mm(sigLineY));
+  ctx.moveTo(mm(rightCenterX - 34), mm(sigLineY));
+  ctx.lineTo(mm(rightCenterX + 34), mm(sigLineY));
+  ctx.stroke();
+
+  ctx.fillStyle = design.navyHex;
+  ctx.font = `italic bold ${pt(10)}px ${fontFamilyCss}`;
+  ctx.fillText('Natacha AZARHOUSSEN', mm(leftCenterX), mm(sigLineY + 5.2));
+  ctx.fillText('Rico RAKOTOARISON', mm(rightCenterX), mm(sigLineY + 5.2));
+
+  ctx.font = `italic ${pt(9)}px ${fontFamilyCss}`;
+  ctx.fillText('Directeur QHSSES', mm(leftCenterX), mm(sigLineY + 10.2));
+  ctx.fillText('Formateur interne HSE', mm(rightCenterX), mm(sigLineY + 10.2));
+
+  // Verification seal (optional)
+  if (design.showVerificationSeal) {
+    ctx.save();
+    ctx.strokeStyle = design.navyHex;
+    ctx.fillStyle = '#F4F7FC';
+    drawRoundedRectPath(ctx, mm(12), mm(H - 23), mm(50), mm(12), mm(2));
+    ctx.fill();
+    ctx.lineWidth = mm(0.35);
+    ctx.stroke();
+    ctx.fillStyle = design.navyHex;
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${pt(6.6)}px "Courier New", monospace`;
+    ctx.fillText(`CERTIFICAT SÉCURISÉ · YAS`, mm(14.5), mm(H - 17.5));
+    ctx.font = `normal ${pt(6)}px "Courier New", monospace`;
+    ctx.fillText(`ID: ${certId}`, mm(14.5), mm(H - 13.5));
+    ctx.restore();
+  }
+
+  // Footer issuance & validity
+  ctx.textAlign = 'center';
+  ctx.fillStyle = design.navyHex;
+  const fLine1 = `Date de délivrance : le ${dateInfo.dateDelivrance}   -   Date de validité* : ${dateInfo.dateValidite}`;
+  let f1Pt = 8;
+  ctx.font = `normal ${pt(f1Pt)}px ${fontFamilyCss}`;
+  while (ctx.measureText(fLine1).width > mm(122) && f1Pt > 6.2) {
+    f1Pt -= 0.2;
+    ctx.font = `normal ${pt(f1Pt)}px ${fontFamilyCss}`;
+  }
+  ctx.fillText(fLine1, mm(W / 2), mm(259.5));
+
+  const fLine2 =
+    design.footerLegalNote ||
+    '*Sous réserve du maintien des compétences et des recyclages prévus par Yas Madagascar';
+  let f2Pt = 7.2;
+  ctx.font = `italic ${pt(f2Pt)}px ${fontFamilyCss}`;
+  while (ctx.measureText(fLine2).width > mm(122) && f2Pt > 5.6) {
+    f2Pt -= 0.2;
+    ctx.font = `italic ${pt(f2Pt)}px ${fontFamilyCss}`;
+  }
+  ctx.fillText(fLine2, mm(W / 2), mm(264));
+
+  // QR Code bottom-right next to yellow L-bar
+  if (qrImg) {
+    const qrSize = 30;
+    const qrX = W - 5.5 - 3.5 - qrSize;
+    const qrY = H - 6 - 3.5 - qrSize;
+    ctx.drawImage(qrImg, mm(qrX), mm(qrY), mm(qrSize), mm(qrSize));
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
+async function renderFlattenedPage2Canvas(
+  syllabusData: CertificateSyllabusData,
+  dureeText: string,
+  design: CertificateDesignConfig,
+  logoImg: HTMLImageElement | null,
+): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1654;
+  canvas.height = 2339;
+  const ctx = canvas.getContext('2d')!;
+  const scale = canvas.width / 210;
+  const mm = (v: number) => v * scale;
+  const pt = (p: number) => p * 0.352778 * scale;
+  const fontFamilyCss = getCanvasFontFamily(design.fontFamily);
+  const W = 210;
+  const H = 297;
+  const marginL = 15;
+  const marginR = 15;
+
+  ctx.fillStyle = design.backgroundHex || '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawCanvasWatermark(ctx, mm, design);
+
+  // Header
+  ctx.fillStyle = design.navyHex;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `italic bold ${pt(20)}px ${fontFamilyCss}`;
+  ctx.fillText('ANNEXE À L’ATTESTATION', mm(marginL), mm(21));
+
+  if (logoImg) {
+    const logo2W = 21.5;
+    const ratio = (logoImg.naturalHeight || 125) / (logoImg.naturalWidth || 138);
+    ctx.drawImage(
+      logoImg,
+      mm(W - marginR - logo2W),
+      mm(9.5),
+      mm(logo2W),
+      mm(logo2W * ratio),
+    );
+  }
+
+  // Sub header
+  ctx.font = `bold ${pt(10)}px ${fontFamilyCss}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`Formation : ${syllabusData.displayTitle}`, mm(marginL), mm(43));
+  ctx.textAlign = 'right';
+  ctx.fillText(`Durée : ${dureeText}`, mm(W - marginR), mm(43));
+
+  ctx.strokeStyle = design.navyHex;
+  ctx.lineWidth = mm(0.5);
+  ctx.beginPath();
+  ctx.moveTo(mm(marginL), mm(45.5));
+  ctx.lineTo(mm(W - marginR), mm(45.5));
+  ctx.stroke();
+
+  let y = 60.5;
+  const iconCenterX = 16.5;
+  const sectionTextX = 24.5;
+  const colLeftX = sectionTextX + 3;
+  const colRightX = 113.5;
+  const colMaxW = 82.5;
+
+  // Section 1
+  drawCanvasTargetIcon(ctx, mm, iconCenterX, y - 1.5, design.yellowHex);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = design.navyHex;
+  ctx.font = `italic bold ${pt(13.5)}px ${fontFamilyCss}`;
+  ctx.fillText('OBJECTIF DE LA FORMATION', mm(sectionTextX), mm(y));
+
+  y += 8.5;
+  ctx.font = `bold ${pt(9.2)}px ${fontFamilyCss}`;
+  ctx.fillText('À l’issue de cette formation, le participant est capable de :', mm(sectionTextX), mm(y));
+
+  y += 6.5;
+  syllabusData.objectives.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, sectionTextX + 3, y, 166, 8.6);
+    y += 5.2;
+  });
+
+  y += 10.5;
+
+  // Section 2
+  drawCanvasProgramIcon(ctx, mm, iconCenterX, y - 1.5, design.yellowHex);
+  ctx.font = `italic bold ${pt(13.5)}px ${fontFamilyCss}`;
+  ctx.fillText('CONTENU / PROGRAMME', mm(sectionTextX), mm(y));
+
+  y += 9;
+  let leftY = y;
+  let rightY = y;
+  syllabusData.programLeft.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, colLeftX, leftY, colMaxW, 8.4);
+    leftY += 5.2;
+  });
+  syllabusData.programRight.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, colRightX, rightY, colMaxW, 8.4);
+    rightY += 5.2;
+  });
+
+  y = Math.max(leftY, rightY) + 12.5;
+
+  // Section 3
+  drawCanvasCheckIcon(ctx, mm, iconCenterX, y - 1.5, 4.3, design.yellowHex);
+  ctx.font = `italic bold ${pt(13.5)}px ${fontFamilyCss}`;
+  ctx.fillText('VALIDATION DES ACQUIS', mm(sectionTextX), mm(y));
+
+  y += 9;
+  const validStartY = y;
+  syllabusData.validationItems.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, colLeftX, y, colMaxW, 8.4);
+    y += 5.2;
+  });
+
+  const badgeY = validStartY + 5;
+  drawCanvasCheckIcon(ctx, mm, 117, badgeY - 1, 2.7, CERTIFICATE_COLORS.badgeSlateHex);
+  ctx.font = `bold ${pt(9.5)}px ${fontFamilyCss}`;
+  ctx.fillStyle = design.navyHex;
+  ctx.fillText('Compétence validée', mm(122), mm(badgeY));
+
+  y += 12.5;
+
+  // Section 4
+  drawCanvasMethodsIcon(ctx, mm, iconCenterX, y - 1.5, design.yellowHex);
+  ctx.font = `italic bold ${pt(13.5)}px ${fontFamilyCss}`;
+  ctx.fillText('MÉTHODES PÉDAGOGIQUES', mm(sectionTextX), mm(y));
+
+  y += 9;
+  let mLY = y;
+  let mRY = y;
+  syllabusData.methodsLeft.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, colLeftX, mLY, colMaxW, 8.4);
+    mLY += 5.2;
+  });
+  syllabusData.methodsRight.forEach((item) => {
+    drawCanvasSingleLineBullet(ctx, mm, pt, fontFamilyCss, item, colRightX, mRY, colMaxW, 8.4);
+    mRY += 5.2;
+  });
+
+  // Footer
+  ctx.textAlign = 'center';
+  ctx.font = `normal ${pt(7.5)}px ${fontFamilyCss}`;
+  ctx.fillText(
+    'Référence documentaire : QHSSES-FRM-021 - Version 1.0 - Juin 2026',
+    mm(W / 2),
+    mm(H - 10),
+  );
+
+  return canvas.toDataURL('image/png');
 }
 
 export async function generateCertificatePdf(
   participant: CertificateParticipant,
   options: GenerateCertificateOptions,
 ): Promise<jsPDF> {
-  const syllabusData = resolveCertificateSyllabusData(options.moduleCode, options.moduleTitle);
+  const design: CertificateDesignConfig = {
+    ...DEFAULT_CERTIFICATE_DESIGN,
+    ...(options.design || {}),
+  };
+  const syllabusData = resolveCertificateSyllabusData(
+    options.moduleCode,
+    options.moduleTitle,
+    options.explicitSyllabusTitle,
+  );
   const dureeText = (options.dureeText || syllabusData.dureeText).trim();
   const lieuText = (participant.lieuFormation || options.lieuText || 'Yas Madagascar').trim();
   const dateDebut = participant.dateFormation || options.dateDebut || '15/10/2026';
@@ -930,6 +1515,9 @@ export async function generateCertificatePdf(
     syllabusData.validityYears,
   );
   const numeroText = (participant.numeroCertificat ?? options.numeroCertificat ?? '').trim();
+  const certId = (
+    options.certId || buildLocalFallbackCertId(participant, dateInfo.dateDelivrance)
+  ).trim();
 
   const qrPayload = buildCertificateQrPayload(
     participant,
@@ -940,358 +1528,61 @@ export async function generateCertificatePdf(
     {
       mode: options.qrMode,
       publicBaseUrl: options.publicBaseUrl,
+      certId,
+      manualVerificationUrl: options.manualVerificationUrl,
+      requireManualUrl: options.requireManualUrl,
     },
   );
 
-  const [logoInfo, sigNatachaInfo, sigRicoInfo, qrDataUrl] = await Promise.all([
-    loadPublicImageBase64('/assets/aistudio/image_e9907d29.png'),
-    loadPublicImageBase64('/assets/aistudio/sig_natacha.png'),
-    loadPublicImageBase64('/assets/aistudio/sig_rico.png'),
-    generateCertificateQrDataUrl(qrPayload),
+  const [logoImg, sigNatachaImg, sigRicoImg, qrDataUrl] = await Promise.all([
+    loadImageElement('/assets/aistudio/image_e9907d29.png'),
+    loadImageElement('/assets/aistudio/sig_natacha.png'),
+    loadImageElement('/assets/aistudio/sig_rico.png'),
+    qrPayload ? generateCertificateQrDataUrl(qrPayload, design) : Promise.resolve(null),
   ]);
-
-  const [navyR, navyG, navyB] = CERTIFICATE_COLORS.navyRgb;
-  const [lightR, lightG, lightB] = CERTIFICATE_COLORS.lightBlueRgb;
-  const [yelR, yelG, yelB] = CERTIFICATE_COLORS.yellowRgb;
-  const [slateR, slateG, slateB] = CERTIFICATE_COLORS.badgeSlateRgb;
 
   const doc = new jsPDF({
     orientation: 'p',
     unit: 'mm',
     format: 'a4',
+    compress: true,
   });
 
-  const W = 210;
-  const H = 297;
-  const marginL = 15;
-  const marginR = 15;
-
-  // ================= PAGE 1 : ATTESTATION DE FORMATION =================
-  doc.setFillColor(255, 255, 255);
-  doc.rect(0, 0, W, H, 'F');
-
-  // Top-left & Bottom-right Yellow L-bars matching reference image_f64f0f9c.png
-  doc.setDrawColor(yelR, yelG, yelB);
-  doc.setLineWidth(1.55);
-  // Top-left L
-  doc.line(5.5, 4, 78, 4);
-  doc.line(5.5, 3.2, 5.5, 76.5);
-  // Bottom-right L
-  doc.line(132, H - 6, W - 5.5, H - 6);
-  doc.line(W - 5.5, H - 79, W - 5.5, H - 5.2);
-
-  // Top right N°:
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText(numeroText ? `N°: ${numeroText}` : 'N°:'), W - 22, 14, {
-    align: 'right',
+  doc.setProperties({
+    title: sanitizePdfText(`Attestation HSE - ${participant.nomPrenoms || 'Participant'}`),
+    subject: sanitizePdfText(`Formation ${syllabusData.displayTitle} (${certId})`),
+    author: 'YAS - Direction QHSSES',
+    creator: 'YAS HSE Dashboard · Document aplati haute résolution',
+    keywords: sanitizePdfText(`YAS, QHSSES, Attestation, ${certId}, ${options.fingerprint || ''}`),
   });
 
-  // YAS Logo top center with exact natural aspect ratio
-  if (logoInfo) {
-    try {
-      const logoW = 24.5;
-      const logoH = logoW * (logoInfo.height / logoInfo.width);
-      doc.addImage(logoInfo.dataUrl, 'PNG', (W - logoW) / 2, 13.5, logoW, logoH);
-    } catch (e) {
-      console.warn('Logo render error:', e);
-    }
+  if (typeof document !== 'undefined') {
+    const qrImg = qrDataUrl ? await loadImageElement(qrDataUrl) : null;
+    const page1Png = await renderFlattenedPage1Canvas(
+      participant,
+      syllabusData,
+      dateInfo,
+      numeroText,
+      certId,
+      design,
+      logoImg,
+      sigNatachaImg,
+      sigRicoImg,
+      qrImg,
+    );
+    const page2Png = await renderFlattenedPage2Canvas(
+      syllabusData,
+      dureeText,
+      design,
+      logoImg,
+    );
+
+    // Flattened non-editable full-bleed A4 rasterized pages (§4)
+    doc.addImage(page1Png, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+    doc.addPage('a4', 'p');
+    doc.addImage(page2Png, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+    return doc;
   }
-
-  // Title: ATTESTATION DE FORMATION (Bold Italic #00367C)
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(22);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text('ATTESTATION DE FORMATION', W / 2, 52, { align: 'center' });
-
-  // attribuée à
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText('attribuée à'), W / 2, 69, { align: 'center' });
-
-  // Participant Name (Bold Italic #00367C, centered above horizontal line)
-  const nameLines = splitParticipantDisplayName(participant.nomPrenoms || 'Participant');
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(20);
-  doc.setTextColor(navyR, navyG, navyB);
-
-  const nameStartY = nameLines.length > 1 ? 91 : 96;
-  nameLines.forEach((line, idx) => {
-    doc.text(sanitizePdfText(line), W / 2, nameStartY + idx * 9.5, { align: 'center' });
-  });
-
-  const underlineY = nameStartY + (nameLines.length - 1) * 9.5 + 4;
-  doc.setDrawColor(navyR, navyG, navyB);
-  doc.setLineWidth(0.45);
-  doc.line(39.5, underlineY, W - 39.5, underlineY);
-
-  // Fonction
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(
-    sanitizePdfText(`Fonction : ${participant.fonction || 'Collaborateur Yas Madagascar'}`),
-    W / 2,
-    125,
-    { align: 'center' },
-  );
-
-  // pour sa participation réussie à la session de formation
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(
-    sanitizePdfText('pour sa participation réussie à la session de formation'),
-    W / 2,
-    158,
-    { align: 'center' },
-  );
-
-  // Module Name (Bold Italic Light Blue #5E99D1)
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(18.5);
-  doc.setTextColor(lightR, lightG, lightB);
-  const modLines = doc.splitTextToSize(sanitizePdfText(syllabusData.displayTitle), 174) as string[];
-  const modStartY = modLines.length > 1 ? 168 : 171.5;
-  modLines.forEach((line, idx) => {
-    doc.text(line, W / 2, modStartY + idx * 8, { align: 'center' });
-  });
-
-  // Effectuée du ... au ... au sein de Yas Madagascar.
-  const dateSentenceY = modStartY + (modLines.length - 1) * 8 + 12;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText(dateInfo.sentence), W / 2, dateSentenceY, { align: 'center' });
-
-  // Signatures Section
-  const sigLineY = 229;
-  const leftCenterX = 63;
-  const rightCenterX = 147;
-
-  if (sigNatachaInfo) {
-    try {
-      const sigW = 62;
-      const sigH = sigW * (sigNatachaInfo.height / sigNatachaInfo.width);
-      doc.addImage(sigNatachaInfo.dataUrl, 'PNG', leftCenterX - sigW / 2, sigLineY - sigH - 2, sigW, sigH);
-    } catch {
-      // ignore
-    }
-  }
-  if (sigRicoInfo) {
-    try {
-      const sigW = 54;
-      const sigH = sigW * (sigRicoInfo.height / sigRicoInfo.width);
-      doc.addImage(sigRicoInfo.dataUrl, 'PNG', rightCenterX - sigW / 2, sigLineY - sigH - 2, sigW, sigH);
-    } catch {
-      // ignore
-    }
-  }
-
-  doc.setDrawColor(navyR, navyG, navyB);
-  doc.setLineWidth(0.42);
-  doc.line(29, sigLineY, 97, sigLineY);
-  doc.line(113, sigLineY, 181, sigLineY);
-
-  // Left Signer
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(10);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text('Natacha AZARHOUSSEN', leftCenterX, sigLineY + 5.2, { align: 'center' });
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(9);
-  doc.text('Directeur QHSSES', leftCenterX, sigLineY + 10.2, { align: 'center' });
-
-  // Right Signer
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(10);
-  doc.text('Rico RAKOTOARISON', rightCenterX, sigLineY + 5.2, { align: 'center' });
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(9);
-  doc.text('Formateur interne HSE', rightCenterX, sigLineY + 10.2, { align: 'center' });
-
-  // Footer issuance & validity (kept clear of bottom-right 30x30mm QR at x=171mm)
-  const footerLine1 = sanitizePdfText(
-    `Date de délivrance : le ${dateInfo.dateDelivrance}   -   Date de validité* : ${dateInfo.dateValidite}`,
-  );
-  const footerLine2 = sanitizePdfText(
-    '*Sous réserve du maintien des compétences et des recyclages prévus par Yas Madagascar',
-  );
-  const maxFooterWidth = 122; // 105 + 61 = 166mm (< 171mm QR left edge)
-  let footerFont1 = 8;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(footerFont1);
-  while (doc.getTextWidth(footerLine1) > maxFooterWidth && footerFont1 > 6.4) {
-    footerFont1 = Number((footerFont1 - 0.2).toFixed(2));
-    doc.setFontSize(footerFont1);
-  }
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(footerLine1, W / 2, 259.5, { align: 'center' });
-
-  let footerFont2 = 7.2;
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(footerFont2);
-  while (doc.getTextWidth(footerLine2) > maxFooterWidth && footerFont2 > 5.8) {
-    footerFont2 = Number((footerFont2 - 0.2).toFixed(2));
-    doc.setFontSize(footerFont2);
-  }
-  doc.text(footerLine2, W / 2, 264, { align: 'center' });
-
-  // Enlarged QR code in bottom-right corner right next to the yellow L-bar
-  if (qrDataUrl) {
-    try {
-      const qrSize = 30;
-      const qrX = W - 5.5 - 3.5 - qrSize;
-      const qrY = H - 6 - 3.5 - qrSize;
-      doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
-    } catch (e) {
-      console.warn('QR code render error:', e);
-    }
-  }
-
-  // ================= PAGE 2 : ANNEXE À L'ATTESTATION =================
-  doc.addPage('a4', 'p');
-  doc.setFillColor(255, 255, 255);
-  doc.rect(0, 0, W, H, 'F');
-
-  // Top Left: ANNEXE À L'ATTESTATION (Bold Italic #00367C)
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(20);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText('ANNEXE À L’ATTESTATION'), marginL, 21);
-
-  // Top Right Logo
-  if (logoInfo) {
-    try {
-      const logo2W = 21.5;
-      const logo2H = logo2W * (logoInfo.height / logoInfo.width);
-      doc.addImage(logoInfo.dataUrl, 'PNG', W - marginR - logo2W, 9.5, logo2W, logo2H);
-    } catch (e) {
-      console.warn('Logo page 2 render error:', e);
-    }
-  }
-
-  // Sub header bar: Formation & Durée
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText(`Formation : ${syllabusData.displayTitle}`), marginL, 43);
-  doc.text(sanitizePdfText(`Durée : ${dureeText}`), W - marginR, 43, { align: 'right' });
-
-  doc.setDrawColor(navyR, navyG, navyB);
-  doc.setLineWidth(0.5);
-  doc.line(marginL, 45.5, W - marginR, 45.5);
-
-  let y = 60.5;
-  const iconCenterX = 16.5;
-  const sectionTextX = 24.5;
-
-  // Section 1: OBJECTIF DE LA FORMATION
-  drawTargetIcon(doc, iconCenterX, y - 1.5);
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(13.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text('OBJECTIF DE LA FORMATION', sectionTextX, y);
-
-  y += 8.5;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.2);
-  doc.text(
-    sanitizePdfText('À l’issue de cette formation, le participant est capable de :'),
-    sectionTextX,
-    y,
-  );
-
-  y += 6.5;
-  syllabusData.objectives.forEach((pt) => {
-    drawSingleLineBullet(doc, pt, sectionTextX + 3, y, 166, 8.6);
-    y += 5.2;
-  });
-
-  y += 10.5;
-
-  // Section 2: CONTENU / PROGRAMME (2 columns, strictly 1 line per phrase)
-  drawProgramIcon(doc, iconCenterX, y - 1.5);
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(13.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text('CONTENU / PROGRAMME', sectionTextX, y);
-
-  y += 9;
-
-  const colLeftX = sectionTextX + 3;
-  const colRightX = 113.5;
-  const colMaxW = 82.5;
-  let leftY = y;
-  let rightY = y;
-
-  syllabusData.programLeft.forEach((item) => {
-    drawSingleLineBullet(doc, item, colLeftX, leftY, colMaxW, 8.4);
-    leftY += 5.2;
-  });
-
-  syllabusData.programRight.forEach((item) => {
-    drawSingleLineBullet(doc, item, colRightX, rightY, colMaxW, 8.4);
-    rightY += 5.2;
-  });
-
-  y = Math.max(leftY, rightY) + 12.5;
-
-  // Section 3: VALIDATION DES ACQUIS
-  drawCheckCircleIcon(doc, iconCenterX, y - 1.5, 4.3, CERTIFICATE_COLORS.yellowRgb);
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(13.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text('VALIDATION DES ACQUIS', sectionTextX, y);
-
-  y += 9;
-  const validStartY = y;
-  syllabusData.validationItems.forEach((pt) => {
-    drawSingleLineBullet(doc, pt, colLeftX, y, colMaxW, 8.4);
-    y += 5.2;
-  });
-
-  // Right-side "Compétence validée" badge matching reference
-  const badgeY = validStartY + 5;
-  drawCheckCircleIcon(doc, 117, badgeY - 1, 2.7, [slateR, slateG, slateB]);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText('Compétence validée'), 122, badgeY);
-
-  y += 12.5;
-
-  // Section 4: MÉTHODES PÉDAGOGIQUES
-  drawMethodsIcon(doc, iconCenterX, y - 1.5);
-  doc.setFont('helvetica', 'bolditalic');
-  doc.setFontSize(13.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(sanitizePdfText('MÉTHODES PÉDAGOGIQUES'), sectionTextX, y);
-
-  y += 9;
-  let mLY = y;
-  let mRY = y;
-  syllabusData.methodsLeft.forEach((pt) => {
-    drawSingleLineBullet(doc, pt, colLeftX, mLY, colMaxW, 8.4);
-    mLY += 5.2;
-  });
-  syllabusData.methodsRight.forEach((pt) => {
-    drawSingleLineBullet(doc, pt, colRightX, mRY, colMaxW, 8.4);
-    mRY += 5.2;
-  });
-
-  // Footer Page 2
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(navyR, navyG, navyB);
-  doc.text(
-    sanitizePdfText('Référence documentaire : QHSSES-FRM-021 - Version 1.0 - Juin 2026'),
-    W / 2,
-    H - 10,
-    { align: 'center' },
-  );
 
   return doc;
 }

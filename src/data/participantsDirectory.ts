@@ -109,6 +109,13 @@ function mapEntryDetailsToRecords(
       presenceJour2: detail.presenceJour2 ?? (isMultiDay ? detail.statut : ''),
       statutGlobal: detail.statut,
       matriculeDansLeRapport: detail.matricule || '',
+      noteInitiale: detail.noteInitiale,
+      noteFinale: detail.noteFinale,
+      moyenne: detail.moyenne,
+      noteMax: detail.noteMax,
+      seuilMinimum: detail.seuilMinimum,
+      resultatEvaluation: detail.resultatEvaluation,
+      eligibleCertificat: detail.eligibleCertificat,
     }));
 }
 

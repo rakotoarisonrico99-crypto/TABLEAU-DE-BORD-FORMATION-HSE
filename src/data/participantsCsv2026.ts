@@ -15,6 +15,13 @@ export interface CsvParticipantRecord {
   presenceJour2: string;
   statutGlobal: 'Présent' | 'Absent' | string;
   matriculeDansLeRapport: string;
+  noteInitiale?: string;
+  noteFinale?: string;
+  moyenne?: number;
+  noteMax?: number;
+  seuilMinimum?: number;
+  resultatEvaluation?: string;
+  eligibleCertificat?: boolean;
 }
 
 export const CSV_PARTICIPANTS_2026: CsvParticipantRecord[] = [

@@ -8,12 +8,26 @@ import {
   resolveEvaluationRowForScores,
 } from './evaluationHelper';
 import {
+  PresenceStatus,
+  getParticipantAttendanceCounts,
+  getParticipantAttendanceValue,
+  isParticipantPresent,
+  normalizePresenceLabel,
+} from './presenceHelper';
+import { syncEvaluationsFromAttendance } from './evaluationSync';
+import {
   calculateGlobalSatisfactionRate,
   reconcileImportedSatisfactionWithAttendance,
   syncSatisfactionRowsFromAttendance,
 } from './satisfactionSync';
 
-export type PresenceStatus = 'Présent' | 'Présente' | 'Absent' | 'Absente';
+export type { PresenceStatus };
+export {
+  getParticipantAttendanceCounts,
+  getParticipantAttendanceValue,
+  isParticipantPresent,
+  normalizePresenceLabel,
+};
 
 export const FRENCH_MONTHS = [
   'janvier',
@@ -57,34 +71,6 @@ const MONTH_NAME_TO_INDEX: Record<string, number> = {
   déc: 11,
   dec: 11,
 };
-
-/**
- * Normalizes any attendance status string into "Présent", "Présente", "Absent" or "Absente"
- */
-export function normalizePresenceLabel(val?: string): PresenceStatus {
-  if (!val) return 'Présent';
-  const lower = val.trim().toLowerCase();
-  if (lower === 'absente') {
-    return 'Absente';
-  }
-  if (
-    lower === 'absent' ||
-    lower === 'absent(e)' ||
-    lower === 'abs' ||
-    lower === 'abs.' ||
-    lower === 'non' ||
-    lower === '0' ||
-    lower === 'false' ||
-    lower === '-' ||
-    lower.startsWith('absent')
-  ) {
-    return 'Absent';
-  }
-  if (lower === 'présente' || lower === 'presente') {
-    return 'Présente';
-  }
-  return 'Présent';
-}
 
 /**
  * Formats a day-of-month number in standard French ("1er" for 1, otherwise the number)
@@ -133,32 +119,6 @@ export function formatShortColumnDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const year = date.getFullYear();
   return `${day}/${month}/${year}`;
-}
-
-/**
- * Resolves the attendance value for a given full or legacy short date column key ("DD/MM/YYYY" or "DD/MM")
- */
-export function getParticipantAttendanceValue(
-  assiduite: Record<string, string> | undefined,
-  dateCol: string,
-  fallbackCols?: string[]
-): string | undefined {
-  if (!assiduite) return undefined;
-  if (assiduite[dateCol] !== undefined) return assiduite[dateCol];
-  const shortMatch = dateCol.match(/^(\d{2}\/\d{2})\/\d{4}$/);
-  if (shortMatch && assiduite[shortMatch[1]] !== undefined) {
-    return assiduite[shortMatch[1]];
-  }
-  if (/^\d{2}\/\d{2}$/.test(dateCol)) {
-    const fullKey = Object.keys(assiduite).find((k) => k.startsWith(`${dateCol}/`));
-    if (fullKey && assiduite[fullKey] !== undefined) {
-      return assiduite[fullKey];
-    }
-  }
-  if (fallbackCols && fallbackCols.length > 0 && assiduite[fallbackCols[0]] !== undefined) {
-    return assiduite[fallbackCols[0]];
-  }
-  return undefined;
 }
 
 /**
@@ -318,51 +278,6 @@ export function syncParticipantsAttendanceDates(
       assiduite: nextAssiduite,
     };
   });
-}
-
-/**
- * Determines whether a participant is marked Présent(e) across all session dates
- */
-export function isParticipantPresent(
-  participant: ParticipantAttendance,
-  datesList: string[],
-  fallbackDatesList?: string[]
-): boolean {
-  const assiduite = participant.assiduite || {};
-  const keys =
-    datesList && datesList.length > 0
-      ? datesList
-      : Object.keys(assiduite);
-  if (keys.length === 0) return true;
-  const fallbackKeys =
-    fallbackDatesList && fallbackDatesList.length > 0
-      ? fallbackDatesList
-      : Object.keys(assiduite);
-  return keys.every((d) => {
-    const raw = getParticipantAttendanceValue(assiduite, d, fallbackKeys);
-    const normalized = normalizePresenceLabel(raw);
-    return normalized === 'Présent' || normalized === 'Présente';
-  });
-}
-
-/**
- * Returns the counts of present, absent, and total participants
- */
-export function getParticipantAttendanceCounts(
-  participants: ParticipantAttendance[],
-  datesList: string[],
-  fallbackDatesList?: string[]
-): { presentCount: number; absentCount: number; total: number } {
-  const safeList = participants || [];
-  const presentCount = safeList.filter((p) =>
-    isParticipantPresent(p, datesList, fallbackDatesList)
-  ).length;
-  const absentCount = safeList.length - presentCount;
-  return {
-    presentCount,
-    absentCount,
-    total: safeList.length,
-  };
 }
 
 /**
@@ -530,10 +445,20 @@ export function updateReportWithAttendanceCounts(
     report.satisfactionRows || []
   );
 
+  const nextEvaluations = syncEvaluationsFromAttendance(
+    nextParticipants,
+    report.evaluations || [],
+    effectiveDates,
+    report.datesAssiduiteList,
+    report.intitule,
+    report.noteMax
+  );
+
   return {
     ...report,
     participants: nextParticipants,
     nombreParticipants: nextParticipants.length,
+    evaluations: nextEvaluations,
     satisfactionRows: nextSatisfactionRows,
     tauxSatisfactionGlobal: calculateGlobalSatisfactionRate(
       nextSatisfactionRows,
@@ -725,6 +650,15 @@ export function updateReportWithSessionDates(
     ? `Session pratique – ${endFormatted}`
     : report.sessionPratiqueTitre;
 
+  const nextEvaluations = syncEvaluationsFromAttendance(
+    nextParticipants,
+    report.evaluations || [],
+    nextAttendanceDates,
+    report.datesAssiduiteList,
+    report.intitule,
+    report.noteMax
+  );
+
   return {
     ...report,
     dateDebut: validStart,
@@ -732,6 +666,7 @@ export function updateReportWithSessionDates(
     dates: formattedDates,
     datesAssiduiteList: nextAttendanceDates,
     participants: nextParticipants,
+    evaluations: nextEvaluations,
     remarqueAssiduite: nextRemarque,
     sessionTheoriqueTitre,
     sessionPratiqueTitre,
@@ -861,7 +796,15 @@ export function normalizeLoadedReport(report: TrainingReport): TrainingReport {
   }
 
   const activeRule = getCourseEvaluationRule(canonicalIntitule, report.noteMax);
-  const normalizedEvaluations = (report.evaluations || []).map((ev) => {
+  const syncedPresentEvaluations = syncEvaluationsFromAttendance(
+    normalizedParticipants,
+    report.evaluations || [],
+    effectiveAttendanceDates,
+    report.datesAssiduiteList,
+    canonicalIntitule,
+    activeRule.noteMax
+  );
+  const normalizedEvaluations = syncedPresentEvaluations.map((ev) => {
     const formattedInitial =
       formatScoreWithMax(ev.scoreInitial, activeRule.noteMax) ||
       `0/${activeRule.noteMax}`;

@@ -18,7 +18,35 @@ import {
   normalizeForComparison,
 } from './evaluationHelper';
 
-export const allSyllabusCourses: SyllabusItem[] = syllabusJson as SyllabusItem[];
+export const allSyllabusCourses: SyllabusItem[] = [...(syllabusJson as SyllabusItem[])];
+
+export interface SyllabusVersionRecord {
+  versionId: string;
+  savedAt: string;
+  savedBy: string;
+  changeNote: string;
+  snapshot: SyllabusItem;
+}
+
+type SyllabiListener = (courses: SyllabusItem[]) => void;
+const syllabiListeners = new Set<SyllabiListener>();
+
+export function getAllSyllabusCourses(): SyllabusItem[] {
+  return [...allSyllabusCourses];
+}
+
+export function setRuntimeSyllabi(courses: SyllabusItem[]): void {
+  if (!Array.isArray(courses) || courses.length === 0) return;
+  allSyllabusCourses.splice(0, allSyllabusCourses.length, ...courses);
+  syllabiListeners.forEach((listener) => listener([...allSyllabusCourses]));
+}
+
+export function subscribeSyllabiChange(listener: SyllabiListener): () => void {
+  syllabiListeners.add(listener);
+  return () => {
+    syllabiListeners.delete(listener);
+  };
+}
 
 const LEGACY_TITLE_ALIASES: Record<string, string> = {
   'travail en hauteur': 'Travail en hauteur et protection contre les chutes',

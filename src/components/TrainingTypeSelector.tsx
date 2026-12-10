@@ -1,11 +1,25 @@
-import React, { useState } from 'react';
-import { allSyllabusCourses, applySyllabusToReport } from '../utils/syllabusHelper';
+import React, { useEffect, useState } from 'react';
+import {
+  allSyllabusCourses,
+  applySyllabusToReport,
+  getAllSyllabusCourses,
+  subscribeSyllabiChange,
+} from '../utils/syllabusHelper';
 import { getCourseEvaluationRule, normalizeForComparison } from '../utils/evaluationHelper';
 import { SyllabusItem, TrainingReport } from '../types/report';
-import { BookOpen, Check, Clock, Sparkles, Award, Download, FileText, Loader2 } from 'lucide-react';
 import {
+  BookOpen,
+  Check,
+  Clock,
+  Sparkles,
+  Award,
+  Download,
+  FolderArchive,
+  Loader2,
+} from 'lucide-react';
+import {
+  downloadAllSyllabiZip,
   downloadSingleSyllabusPdf,
-  downloadSyllabusCataloguePdf,
 } from '../utils/syllabusPdfExporter';
 
 interface TrainingTypeSelectorProps {
@@ -21,9 +35,15 @@ export const TrainingTypeSelector: React.FC<TrainingTypeSelectorProps> = ({
   onDownloadPdfForCourse,
   onClose,
 }) => {
+  const [courses, setCourses] = useState<SyllabusItem[]>(() => getAllSyllabusCourses());
   const [selectedCourseName, setSelectedCourseName] = useState<string>(currentReport.intitule);
   const [confirmModalCourse, setConfirmModalCourse] = useState<SyllabusItem | null>(null);
   const [isDownloadingSyllabusPdf, setIsDownloadingSyllabusPdf] = useState(false);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+
+  useEffect(() => {
+    return subscribeSyllabiChange((next) => setCourses(next));
+  }, []);
 
   const handleDownloadSyllabusPdf = async (course: SyllabusItem) => {
     setIsDownloadingSyllabusPdf(true);
@@ -33,6 +53,15 @@ export const TrainingTypeSelector: React.FC<TrainingTypeSelectorProps> = ({
       console.error('Erreur téléchargement syllabus PDF:', err);
     } finally {
       setIsDownloadingSyllabusPdf(false);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      await downloadAllSyllabiZip(courses.length > 0 ? courses : allSyllabusCourses);
+    } finally {
+      setIsDownloadingZip(false);
     }
   };
 
@@ -71,19 +100,24 @@ export const TrainingTypeSelector: React.FC<TrainingTypeSelectorProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => downloadSyllabusCataloguePdf(allSyllabusCourses)}
-            title="Télécharger le catalogue complet regroupant les 10 syllabi officiels en fichier PDF"
-            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1e3a5f] hover:bg-[#162c46] rounded-xl transition-colors flex items-center gap-2 shadow-xs cursor-pointer"
+            disabled={isDownloadingZip}
+            onClick={() => void handleDownloadAllZip()}
+            title="Télécharger tous les syllabus officiels regroupés dans une archive ZIP"
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1e3a5f] hover:bg-[#162c46] disabled:opacity-60 rounded-xl transition-colors flex items-center gap-2 shadow-xs cursor-pointer"
           >
-            <Download className="w-4 h-4" />
-            <span>Catalogue Syllabi (PDF)</span>
+            {isDownloadingZip ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#FFD100]" />
+            ) : (
+              <FolderArchive className="w-4 h-4 text-[#FFD100]" />
+            )}
+            <span>Télécharger l'ensemble des syllabus (.zip)</span>
           </button>
         </div>
       </div>
 
       {/* Grid of courses */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {allSyllabusCourses.map((course, idx) => {
+        {courses.map((course, idx) => {
           const activeTitleNorm = normalizeForComparison(selectedCourseName);
           const courseNorm = normalizeForComparison(course.Formation);
           const isSelected =

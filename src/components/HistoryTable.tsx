@@ -21,6 +21,7 @@ import {
   computeAbsenteismeRate,
   formatDateFR,
   formatDateRangeFR,
+  formatDateTimeFR,
   formatNumberFR,
   getEntryReportStatus,
 } from '../data/hse2026Data';
@@ -411,6 +412,24 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
                     {renderSortIcon('status')}
                   </button>
                 </th>
+                <th
+                  className="py-2.5 px-3.5 text-left font-semibold whitespace-nowrap"
+                  title="Champ automatique non modifiable"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-slate-400" />
+                    Responsable intégration
+                  </span>
+                </th>
+                <th
+                  className="py-2.5 px-3.5 text-left font-semibold whitespace-nowrap"
+                  title="Horodatage automatique non modifiable"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-slate-400" />
+                    Date &amp; heure insertion
+                  </span>
+                </th>
                 <th className="py-2.5 px-3.5 text-right font-semibold">Action</th>
               </tr>
             </thead>
@@ -536,6 +555,18 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
                       </div>
                     </td>
                     <td
+                      className="py-3 px-3.5 text-slate-700 align-middle whitespace-nowrap text-[11px]"
+                      title="Responsable authentifié (verrouillé)"
+                    >
+                      {item.responsableIntegration || 'RAKOTOARISON Rico'}
+                    </td>
+                    <td
+                      className="py-3 px-3.5 font-mono tabular-nums text-slate-600 align-middle whitespace-nowrap text-[11px]"
+                      title="Date et heure exacte d'insertion (verrouillé)"
+                    >
+                      {item.insertedAt || formatDateTimeFR(item.createdAt)}
+                    </td>
+                    <td
                       className="py-3 px-3.5 text-right align-middle"
                       onClick={(e) => e.stopPropagation()}
                     >
@@ -567,7 +598,7 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
                 <td className="py-3 px-3.5 text-right font-mono tabular-nums text-[#0B1F3A]">
                   {formatNumberFR(globalAbsentRate, 1)} %
                 </td>
-                <td className="py-3 px-3.5" />
+                <td className="py-3 px-3.5" colSpan={3} />
                 <td className="py-3 px-3.5" />
               </tr>
             </tfoot>

@@ -1,13 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileSpreadsheet, Search, UserCheck, UserX } from 'lucide-react';
+import {
+  CheckCircle2,
+  ExternalLink,
+  FileSpreadsheet,
+  FolderCheck,
+  Search,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import {
   MONTHLY_DATA,
   ParticipantEntry,
   formatNumberFR,
 } from '../data/hse2026Data';
-import { downloadParticipantsDirectoryExcel } from '../data/excelExport';
 import { CsvParticipantRecord } from '../data/participantsCsv2026';
 import { buildCombinedParticipants } from '../data/participantsDirectory';
+import {
+  ArchiveExcelReportResult,
+  archiveParticipantsExcelReport,
+} from '../utils/excelAutoArchive';
+import { evaluateParticipantCertificateEligibility } from '../utils/sharepointLinksImporter';
 
 interface ParticipantsDirectoryPanelProps {
   year: number;
@@ -28,6 +40,10 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
   const [selectedModule, setSelectedModule] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Présent' | 'Absent'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isArchivingExcel, setIsArchivingExcel] = useState(false);
+  const [excelArchiveStatus, setExcelArchiveStatus] = useState<ArchiveExcelReportResult | null>(
+    null,
+  );
 
   useEffect(() => {
     setSelectedMoisNum(initialMoisNum);
@@ -119,9 +135,39 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '');
 
-  const handleExportExcel = () => {
-    if (filteredRecords.length === 0) return;
-    downloadParticipantsDirectoryExcel(filteredRecords, year, selectedMonthLabel);
+  const selectedMonthDisplay =
+    selectedMoisNum === 'ALL'
+      ? 'Tous les mois'
+      : (MONTHLY_DATA.find((m) => m.moisNum === selectedMoisNum)?.mois ?? `Mois ${selectedMoisNum}`);
+
+  const hasAnyEvaluationData = useMemo(
+    () =>
+      filteredRecords.some(
+        (r) =>
+          typeof r.moyenne === 'number' ||
+          r.noteInitiale !== undefined ||
+          r.noteFinale !== undefined ||
+          Boolean(r.resultatEvaluation),
+      ),
+    [filteredRecords],
+  );
+
+  const handleExportExcel = async () => {
+    if (filteredRecords.length === 0 || isArchivingExcel) return;
+    setIsArchivingExcel(true);
+    try {
+      const result = await archiveParticipantsExcelReport({
+        records: filteredRecords,
+        year,
+        slug: selectedMonthLabel,
+        formationLabel: selectedModule !== 'ALL' ? selectedModule : undefined,
+        moisLabel: selectedMonthDisplay,
+        triggerDownload: true,
+      });
+      setExcelArchiveStatus(result);
+    } finally {
+      setIsArchivingExcel(false);
+    }
   };
 
   return (
@@ -241,14 +287,54 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
 
         <button
           type="button"
-          onClick={handleExportExcel}
-          disabled={filteredRecords.length === 0}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+          onClick={() => void handleExportExcel()}
+          disabled={filteredRecords.length === 0 || isArchivingExcel}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <FileSpreadsheet className="w-3.5 h-3.5" />
-          Exporter Excel (.xlsx)
+          {isArchivingExcel ? 'Archivage Excel...' : 'Exporter Excel (.xlsx)'}
         </button>
       </div>
+
+      {excelArchiveStatus && (
+        <div className="px-5 py-2 border-b border-emerald-200 bg-emerald-50/75 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>
+              Rapport <strong className="font-mono">{excelArchiveStatus.fileName}</strong>{' '}
+              enregistré dans le suivi.
+            </span>
+            {excelArchiveStatus.localSavedPath ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-emerald-200 text-[11px] font-medium text-emerald-800">
+                <FolderCheck className="w-3 h-3" />
+                Local : {excelArchiveStatus.localSavedPath}
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-600">
+                (Téléchargé localement ; activez le pont local ou sélectionnez le dossier Excel dans Certificats → Paramètres pour archivage auto direct)
+              </span>
+            )}
+            {excelArchiveStatus.sharepointUrl && (
+              <a
+                href={excelArchiveStatus.sharepointUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-sky-200 text-[11px] font-semibold text-[#003B82] hover:underline"
+              >
+                <ExternalLink className="w-3 h-3" />
+                Ouvrir sur SharePoint
+              </a>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setExcelArchiveStatus(null)}
+            className="text-[11px] font-semibold text-emerald-800 hover:underline cursor-pointer"
+          >
+            Masquer
+          </button>
+        </div>
+      )}
 
       {/* Table Body */}
       <div className={`overflow-auto ${maxTableHeightClass}`}>
@@ -270,6 +356,11 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
                 <th className="py-2.5 px-3 text-left font-semibold">Nom & Prénoms</th>
                 <th className="py-2.5 px-3 text-left font-semibold">Poste / Fonction</th>
                 <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap">Présence</th>
+                {hasAnyEvaluationData && (
+                  <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap">
+                    Moyenne / Éval.
+                  </th>
+                )}
                 <th className="py-2.5 px-3 text-right font-semibold whitespace-nowrap">Statut</th>
               </tr>
             </thead>
@@ -338,6 +429,29 @@ export const ParticipantsDirectoryPanel: React.FC<ParticipantsDirectoryPanelProp
                     <td className="py-2.5 px-3 text-center text-[11px] text-slate-600 whitespace-nowrap">
                       {presenceDetail}
                     </td>
+                    {hasAnyEvaluationData && (
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        {typeof r.moyenne === 'number' || r.resultatEvaluation ? (
+                          (() => {
+                            const elig = evaluateParticipantCertificateEligibility(r, 75);
+                            return (
+                              <span
+                                title={elig.reason}
+                                className={`inline-flex items-center px-2 py-0.5 rounded font-semibold text-[11px] border ${
+                                  elig.eligible
+                                    ? 'bg-sky-50 border-sky-200 text-[#003B82]'
+                                    : 'bg-amber-50 border-amber-200 text-amber-800'
+                                }`}
+                              >
+                                {elig.moyenneDisplay || r.resultatEvaluation}
+                              </span>
+                            );
+                          })()
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="py-2.5 px-3 text-right whitespace-nowrap">
                       {isPresent ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold text-[11px]">
