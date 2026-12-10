@@ -51,7 +51,7 @@ const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
 
 // Security: scrypt verifiers (no plaintext passwords in source code; env overrides supported)
 const DEFAULT_APP_VERIFIER =
-  'eadf0890ae37851e53df64842f78a043:2ece7aa1b646b5a1b201fe34ff472938445606c7bcf4a64984dfb5dca02b281d00deb373192ab354cdabc6b9926e35e27c6dcec5a0613d8ff36eee707ccb6158';
+  'a035aec8d9f666e266ffe8ece63c74ad:6a5d368c951939b74790d1dba5c7bd0c317a6e35456512c7c9e9290dcf9c8166fdaaec8e147c17975d7fc06ace1e171c3d2e78fce15641e4cb64d6b9ab18120d';
 const DEFAULT_QR_VERIFIER =
   'b44e1466e8ba0825265a28e0ebd7382a:6c96c82c94d1528c0cc0a608ea78d8c0ac765115a08e0211390a7ff721792f95b4d7eea579e282944de8ba699796995f657e43156f4ac903eb165e5ac045818d';
 
