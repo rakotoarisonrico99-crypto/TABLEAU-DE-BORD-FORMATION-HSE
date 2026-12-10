@@ -17,7 +17,7 @@ import {
   parseSharePointLinksMarkdownOrCsv,
 } from './src/utils/sharepointLinksImporter.ts';
 import {
-  CertificateDesignConfig,
+  type CertificateDesignConfig,
   DEFAULT_AUTHORIZED_MODULE_SYLLABI,
   DEFAULT_CERTIFICATE_DESIGN,
   DEFAULT_LOCAL_EXCEL_FOLDER_PATH,
@@ -25,12 +25,12 @@ import {
   DEFAULT_LOCAL_QR_CODE_FOLDER_PATH,
   DEFAULT_SHAREPOINT_EXCEL_TARGET_URL,
   DEFAULT_SHAREPOINT_QR_TARGET_URL,
-  ExcelReportRecord,
-  HsePersistentStore,
-  LocalFolderSyncRecord,
-  RegisteredCertificateRecord,
-  SharePointSyncRecord,
-  StorageConfigState,
+  type ExcelReportRecord,
+  type HsePersistentStore,
+  type LocalFolderSyncRecord,
+  type RegisteredCertificateRecord,
+  type SharePointSyncRecord,
+  type StorageConfigState,
   appendAuditEvent,
   formatFrenchDateTime,
   getOrCreateSessionSecret,
@@ -56,7 +56,8 @@ const DEFAULT_QR_VERIFIER =
   'b44e1466e8ba0825265a28e0ebd7382a:6c96c82c94d1528c0cc0a608ea78d8c0ac765115a08e0211390a7ff721792f95b4d7eea579e282944de8ba699796995f657e43156f4ac903eb165e5ac045818d';
 
 const SESSION_COOKIE_NAME = 'hse_yas_session';
-const SESSION_TTL_SECONDS = 12 * 60 * 60; // 12 heures
+const SESSION_TTL_SHORT_SECONDS = 12 * 60 * 60; // 12 heures
+const SESSION_TTL_REMEMBER_SECONDS = 30 * 24 * 60 * 60; // 30 jours
 
 function verifySecretPasscode(
   input: string,
@@ -133,12 +134,17 @@ function isHttpsRequest(req: Request): boolean {
   return req.secure || req.get('x-forwarded-proto') === 'https';
 }
 
-function setSessionCookie(req: Request, res: Response, token: string): void {
+function setSessionCookie(
+  req: Request,
+  res: Response,
+  token: string,
+  ttlSeconds: number = SESSION_TTL_REMEMBER_SECONDS,
+): void {
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'HttpOnly',
     'Path=/',
-    `Max-Age=${SESSION_TTL_SECONDS}`,
+    `Max-Age=${ttlSeconds}`,
   ];
   if (isHttpsRequest(req)) {
     parts.push('SameSite=None', 'Secure', 'Partitioned');
@@ -201,6 +207,15 @@ function checkCsrfOrigin(req: Request): boolean {
   addAllowed(req.get('x-forwarded-host'));
   addAllowed(req.hostname);
 
+  if (process.env.APP_URL) {
+    try {
+      const appUrl = new URL(process.env.APP_URL);
+      addAllowed(appUrl.host);
+    } catch {
+      // Ignore malformed APP_URL
+    }
+  }
+
   const forwardedHeader = req.get('forwarded');
   if (forwardedHeader) {
     forwardedHeader.split(',').forEach((entry) => {
@@ -213,12 +228,32 @@ function checkCsrfOrigin(req: Request): boolean {
 
   if (allowedHosts.size === 0) return true;
 
+  const hasAjaxHeader =
+    (req.get('x-requested-with') || '').toLowerCase() === 'xmlhttprequest';
+
   const isUrlAllowed = (rawUrl: string): boolean => {
     try {
       const parsed = new URL(rawUrl);
       const urlHost = parsed.host.toLowerCase();
       const urlHostname = parsed.hostname.toLowerCase();
-      return allowedHosts.has(urlHost) || allowedHostnames.has(urlHostname);
+      if (allowedHosts.has(urlHost) || allowedHostnames.has(urlHostname)) {
+        return true;
+      }
+      // Behind Cloud Run / AI Studio proxies, Host may be rewritten internally while Origin is *.run.app
+      if (
+        hasAjaxHeader &&
+        parsed.protocol === 'https:' &&
+        /^ais-(dev|pre)-[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/i.test(urlHostname)
+      ) {
+        return true;
+      }
+      if (
+        hasAjaxHeader &&
+        (urlHostname === 'localhost' || urlHostname === '127.0.0.1')
+      ) {
+        return true;
+      }
+      return false;
     } catch {
       return false;
     }
@@ -282,9 +317,29 @@ app.use(express.static(path.resolve(__dirname, 'public')));
 
 // ================= AUTHENTICATION ROUTES =================
 app.get('/api/auth/session', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   const session = getAuthenticatedSession(req);
   if (!session) {
     return res.json({ authenticated: false });
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const remaining = session.exp - now;
+  const originalDuration = Math.max(SESSION_TTL_SHORT_SECONDS, session.exp - session.iat);
+  // Sliding session renewal when more than half of the TTL has elapsed
+  if (remaining < originalDuration / 2) {
+    const refreshedPayload: SessionPayload = {
+      sub: session.sub,
+      operatorName: session.operatorName,
+      iat: now,
+      exp: now + originalDuration,
+    };
+    const refreshedToken = signSessionToken(refreshedPayload);
+    setSessionCookie(req, res, refreshedToken, originalDuration);
+    return res.json({
+      authenticated: true,
+      operatorName: refreshedPayload.operatorName,
+      expiresAt: refreshedPayload.exp,
+    });
   }
   return res.json({
     authenticated: true,
@@ -294,6 +349,7 @@ app.get('/api/auth/session', (req: Request, res: Response) => {
 });
 
 app.post('/api/auth/login', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   if (!checkCsrfOrigin(req)) {
     return res.status(403).json({ error: 'Origine de requête non autorisée.' });
   }
@@ -304,11 +360,19 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     });
   }
 
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+  const trimmedPassword = rawPassword.trim();
   const rawName = typeof req.body?.operatorName === 'string' ? req.body.operatorName.trim() : '';
   const operatorName = rawName.length >= 2 ? rawName.slice(0, 80) : 'RAKOTOARISON Rico';
+  const rememberMe = req.body?.rememberMe !== false;
+  const ttlSeconds = rememberMe ? SESSION_TTL_REMEMBER_SECONDS : SESSION_TTL_SHORT_SECONDS;
 
-  if (!verifySecretPasscode(password, process.env.APP_ACCESS_PASSCODE, DEFAULT_APP_VERIFIER)) {
+  const passwordValid =
+    verifySecretPasscode(rawPassword, process.env.APP_ACCESS_PASSCODE, DEFAULT_APP_VERIFIER) ||
+    (trimmedPassword !== rawPassword &&
+      verifySecretPasscode(trimmedPassword, process.env.APP_ACCESS_PASSCODE, DEFAULT_APP_VERIFIER));
+
+  if (!passwordValid) {
     recordFailure(ipKey);
     return res.status(401).json({
       error: 'Mot de passe incorrect. Attention : respectez impérativement les majuscules et minuscules.',
@@ -321,10 +385,10 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     sub: 'hse-operator',
     operatorName,
     iat: now,
-    exp: now + SESSION_TTL_SECONDS,
+    exp: now + ttlSeconds,
   };
   const token = signSessionToken(payload);
-  setSessionCookie(req, res, token);
+  setSessionCookie(req, res, token, ttlSeconds);
   return res.json({
     authenticated: true,
     operatorName,
@@ -334,6 +398,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 });
 
 app.post('/api/auth/logout', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   clearSessionCookie(req, res);
   return res.json({ authenticated: false });
 });
@@ -343,16 +408,20 @@ app.post('/api/auth/operator', requireAppAuth, (req: Request, res: Response) => 
   if (!rawName || rawName.length < 2) {
     return res.status(400).json({ error: 'Nom d’opérateur invalide.' });
   }
+  const existingSession = (req as Request & { hseSession?: SessionPayload }).hseSession;
+  const duration = existingSession
+    ? Math.max(SESSION_TTL_SHORT_SECONDS, existingSession.exp - existingSession.iat)
+    : SESSION_TTL_REMEMBER_SECONDS;
   const operatorName = rawName.slice(0, 80);
   const now = Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
     sub: 'hse-operator',
     operatorName,
     iat: now,
-    exp: now + SESSION_TTL_SECONDS,
+    exp: now + duration,
   };
   const token = signSessionToken(payload);
-  setSessionCookie(req, res, token);
+  setSessionCookie(req, res, token, duration);
   return res.json({ authenticated: true, operatorName, token });
 });
 
@@ -3825,6 +3894,13 @@ app.get('/verify', (req: Request, res: Response) => {
 // Health check endpoint for container readiness probes
 app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'ok', port: PORT });
+});
+
+// Ensure unmatched /api/* endpoints always return JSON rather than falling through to Vite/static HTML
+app.use('/api', (req: Request, res: Response) => {
+  res.status(404).json({
+    error: `Point d’accès API introuvable (${req.method} ${req.originalUrl}).`,
+  });
 });
 
 // Mounting Vite middleware in development or static in production

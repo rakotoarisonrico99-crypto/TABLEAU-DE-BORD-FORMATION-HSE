@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, ShieldCheck, UserCheck } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, Lock, ShieldCheck, UserCheck } from 'lucide-react';
 import { loginWithPasscode } from '../utils/apiClient';
 
 interface LoginScreenProps {
@@ -10,12 +10,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
   const [operatorName, setOperatorName] = useState<string>('RAKOTOARISON Rico');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [rememberMe, setRememberMe] = useState<boolean>(true);
+  const [capsLockOn, setCapsLockOn] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const hasLetterONextToDigit = /\dO|O\d/.test(password);
+
+  const handleKeyModifierCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password) {
+    const cleanedPassword = password.trim();
+    if (!cleanedPassword) {
       setErrorMessage('Veuillez saisir le mot de passe d’accès.');
       return;
     }
@@ -23,7 +34,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      const session = await loginWithPasscode(password, operatorName.trim() || 'RAKOTOARISON Rico');
+      const session = await loginWithPasscode(
+        cleanedPassword,
+        operatorName.trim() || 'RAKOTOARISON Rico',
+        rememberMe,
+      );
       if (session.authenticated) {
         onAuthenticated(session.operatorName || operatorName.trim() || 'RAKOTOARISON Rico');
       } else {
@@ -63,7 +78,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          action="/api/auth/login"
+          method="post"
+          autoComplete="on"
+          className="p-6 space-y-4"
+        >
           <div>
             <label
               htmlFor="login-operator-name"
@@ -75,7 +96,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-operator-name"
+                name="username"
                 type="text"
+                autoComplete="username"
                 value={operatorName}
                 onChange={(e) => setOperatorName(e.target.value)}
                 placeholder="Ex. RAKOTOARISON Rico"
@@ -98,16 +121,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="login-password-input"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
+                onKeyDown={handleKeyModifierCheck}
+                onKeyUp={handleKeyModifierCheck}
                 placeholder="Saisissez le mot de passe..."
                 autoComplete="current-password"
                 autoFocus
-                className="w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#00367C]/25 focus:border-[#00367C]"
+                className={`w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#00367C]/25 focus:border-[#00367C] ${
+                  showPassword ? 'font-mono tracking-wider' : ''
+                }`}
               />
               <button
                 type="button"
@@ -119,9 +147,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               </button>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
-              Respectez exactement les majuscules et minuscules.
+              Respectez exactement les majuscules, minuscules et le chiffre zéro (0).
             </p>
+            {capsLockOn && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>Touche Verr. Maj (Caps Lock) activée sur votre clavier.</span>
+              </p>
+            )}
+            {hasLetterONextToDigit && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Attention : la lettre « O » majuscule est saisie à côté d’un chiffre — vérifiez s’il faut saisir le chiffre « 0 » (zéro).
+                </span>
+              </p>
+            )}
           </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-700 select-none cursor-pointer">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#00367C] focus:ring-[#00367C]"
+            />
+            <span>Maintenir ma session ouverte sur cet appareil (30 jours)</span>
+          </label>
 
           {errorMessage && (
             <div

@@ -820,10 +820,8 @@ function AppMain({ operatorName, onLogout }: AppMainProps) {
         }));
 
       if (certsToSync.length > 0) {
-        void fetch('/api/certificates/register', {
+        void apiFetch('/api/certificates/register', {
           method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ certificates: certsToSync }),
         }).catch(() => {
           // non-blocking background certificate tracking sync

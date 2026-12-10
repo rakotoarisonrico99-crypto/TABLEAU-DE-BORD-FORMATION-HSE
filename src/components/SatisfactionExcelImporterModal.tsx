@@ -20,6 +20,7 @@ import {
 } from '../utils/excelParser';
 import { synthesizeSatisfactionFeedback } from '../utils/satisfactionSynthesis';
 import { reconcileImportedSatisfactionWithAttendance } from '../utils/satisfactionSync';
+import { apiFetch } from '../utils/apiClient';
 import {
   ActionPlanRow,
   ParticipantAttendance,
@@ -94,9 +95,16 @@ export const SatisfactionExcelImporterModal: React.FC<SatisfactionExcelImporterM
 
     setAnalyzingAI(true);
     try {
-      const res = await fetch('/api/analyze-satisfaction', {
+      const json = await apiFetch<{
+        success?: boolean;
+        data?: {
+          pointsForts?: string;
+          suggestions?: string;
+          recommandations?: ActionPlanRow[];
+          conclusion?: string;
+        };
+      }>('/api/analyze-satisfaction', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           satisfactionRows: dataResult.rows,
           courseTitle: courseTitle || 'Formation professionnelle',
@@ -107,8 +115,7 @@ export const SatisfactionExcelImporterModal: React.FC<SatisfactionExcelImporterM
         }),
       });
 
-      const json = await res.json();
-      if (res.ok && json.success && json.data) {
+      if (json.success && json.data) {
         const data = json.data;
         if (data.pointsForts && (forceOverwrite || !userEditedPointsRef.current)) {
           setAiPointsForts(data.pointsForts);

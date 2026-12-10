@@ -12,7 +12,7 @@ import {
   Link2,
   RefreshCw,
 } from 'lucide-react';
-import { apiFetch } from '../utils/apiClient';
+import { apiFetch, getSessionAuthHeaders } from '../utils/apiClient';
 import {
   CERT_HANDLE_KEY,
   FileSystemDirectoryHandleWithPerms,
@@ -205,16 +205,7 @@ export const LocalFolderSyncPanel: React.FC<LocalFolderSyncPanelProps> = ({
       const resp = await fetch(`${apiBasePath}/bridge-script`, {
         method: 'GET',
         credentials: 'include',
-        headers: (() => {
-          const h: Record<string, string> = {};
-          try {
-            const tok = window.sessionStorage.getItem('hse_yas_session_fallback_token');
-            if (tok) h.Authorization = `Bearer ${tok}`;
-          } catch {
-            // ignore
-          }
-          return h;
-        })(),
+        headers: getSessionAuthHeaders(),
       });
       if (!resp.ok) {
         throw new Error(`Erreur téléchargement script (HTTP ${resp.status})`);
